@@ -1,0 +1,173 @@
+# translations_pages.py - Home page + citizen dashboard texts (Marathi / English)
+# Imported once from app.py. It adds the keys to the TRANSLATIONS dict of translations.py.
+from translations import TRANSLATIONS
+
+TRANSLATIONS["mr"].update({
+    # ---- Home page ----
+    "h_title": "शिरपूर - नागरी व आपत्कालीन प्रतिसाद प्रणाली",
+    "h_alert_word": "सूचना",
+    "h_emg_label": "आपत्कालीन क्रमांक:",
+    "h_e112": "112 सर्व सेवा", "h_e100": "100 पोलीस", "h_e101": "101 अग्निशमन",
+    "h_e108": "108 रुग्णवाहिका", "h_e1077": "1077 आपत्ती नियंत्रण",
+
+    "h_nav_services": "नागरिक सेवा", "h_nav_how": "कसे चालते", "h_nav_depts": "विभाग",
+    "h_nav_features": "वैशिष्ट्ये", "h_nav_shirpur": "शिरपूर एक नजर",
+    "h_nav_dash": "माझे डॅशबोर्ड", "h_nav_register": "नोंदणी करा",
+
+    "h_chip": "शिरपूर नागरी सुरक्षा व सेवा मंच",
+    "h_h1_a": "शिरपूरसाठी", "h_h1_b": "एकात्मिक नागरी व आपत्कालीन", "h_h1_c": "प्रतिसाद प्रणाली",
+    "h_hero_p1": "आग, अपघात, पाणी गळती, खराब रस्ते, वन्यप्राणी — कोणतीही समस्या नोंदवा. तुमच्या",
+    "h_hero_pb": "लाईव्ह लोकेशनसह",
+    "h_hero_p2": "ती आपोआप योग्य विभागाकडे पोहोचते आणि कामाची प्रगती तुम्हाला थेट दिसते.",
+    "h_btn_report": "घटना नोंदवा", "h_btn_track": "तक्रार ट्रॅक करा", "h_btn_vol": "स्वयंसेवक व्हा",
+    "h_tag": "आपले शिरपूर", "h_alt_sign": "लव शिरपूर",
+
+    "h_st_total": "एकूण नोंदवलेल्या घटना", "h_st_resolved": "सोडवलेल्या तक्रारी",
+    "h_st_open": "सध्या प्रक्रियेत", "h_st_vol": "मान्यताप्राप्त स्वयंसेवक",
+
+    "h_svc_title": "नागरिक सेवा",
+    "h_svc_sub": "तुम्हाला कोणत्या विभागाकडे जायचे हे माहीत असण्याची गरज नाही. फक्त समस्या नोंदवा, बाकी प्रणाली करेल.",
+    "h_s1_t": "घटना / समस्या नोंदवा", "h_s1_d": "फोटो व लाईव्ह लोकेशनसह तक्रार",
+    "h_s2_t": "तक्रारीची स्थिती पहा", "h_s2_d": "तिकीट क्रमांकाने थेट माहिती",
+    "h_s3_t": "स्वयंसेवक नोंदणी", "h_s3_d": "आपत्तीत मदतीसाठी विभाग निवडा",
+    "h_s4_t": "लाईव्ह नकाशा", "h_s4_d": "घटना व जवळची मदत केंद्रे",
+    "h_s5_t": "सूचना सेटिंग्ज", "h_s5_d": "SMS, WhatsApp, ईमेल, कॉल अलर्ट",
+    "h_s6_t": "आपत्कालीन मदत — 112", "h_s6_d": "तात्काळ संपर्कासाठी",
+    "h_s7_t": "महिला सुरक्षा (गोपनीय तक्रार)", "h_s7_d": "ऑनलाइन ब्लॅकमेल, धमकी, छळ — ओळख गोपनीय",
+
+    "h_how_title": "ही प्रणाली कशी चालते?",
+    "h_how_sub": "समस्या नोंदवण्यापासून ती सुटेपर्यंत प्रत्येक टप्पा नोंदवला जातो.",
+    "h_how1_t": "तक्रार नोंदवा", "h_how1_p": "समस्या लिहा, फोटो जोडा. तुमचे लाईव्ह लोकेशन आपोआप घेतले जाते.",
+    "h_how2_t": "आपोआप वर्गीकरण", "h_how2_p": "प्रणाली समस्येचा प्रकार, प्राधान्य (गंभीर/उच्च/मध्यम/कमी) व योग्य विभाग ठरवते.",
+    "h_how3_t": "विभागाकडून कृती", "h_how3_p": "अधिकाऱ्याला SMS, WhatsApp, ईमेल मिळतो. पथक पाठवले जाते, गरज असल्यास इतर विभागाची मदत मागितली जाते.",
+    "h_how4_t": "थेट स्थिती व निकाल", "h_how4_p": "प्रत्येक टप्प्यावर तुम्हाला संदेश मिळतो आणि काम पूर्ण झाल्यावर निकाल दिसतो.",
+
+    "h_dep_title": "सहभागी विभाग",
+    "h_dep_sub": "प्रत्येक विभागाचा स्वतःचा डॅशबोर्ड, कृती-सूची, पथके व साधनसामग्री.",
+    "h_d1_n": "अग्निशमन", "h_d1_d": "आग, बचाव कार्य, इमारत कोसळणे",
+    "h_d2_n": "पोलीस", "h_d2_d": "अपघात, गुन्हे, वाहतूक नियंत्रण",
+    "h_d3_n": "आरोग्य", "h_d3_d": "रुग्णवाहिका, रुग्णालये, वैद्यकीय मदत",
+    "h_d4_n": "वन विभाग", "h_d4_d": "बिबट्या, साप व वन्यप्राणी",
+    "h_d5_n": "नगर परिषद", "h_d5_d": "रस्ते, पाणी, स्वच्छता, झाडे, पथदिवे",
+    "h_d6_n": "वीज विभाग", "h_d6_d": "वीज खांब, तारा, पुरवठा खंडित",
+    "h_d7_n": "आपत्ती व्यवस्थापन", "h_d7_d": "पूर, दरड, चक्रीवादळ, निवारा",
+    "h_d8_n": "स्वयंसेवक", "h_d8_d": "नागरिकांची मदत, विभागाकडून मान्यता",
+
+    "h_feat_title": "प्रणालीची वैशिष्ट्ये",
+    "h_f1_t": "लाईव्ह नकाशा", "h_f1_p": "घटना त्याच ठिकाणी दिसते. जवळचे अग्निशमन केंद्र, रुग्णालय, निवारा व अंतर सोबत.",
+    "h_f2_t": "आपत्कालीन अलर्ट", "h_f2_p": "वादळ, पूर यांसारख्या सूचना SMS, WhatsApp, ईमेल व रेकॉर्डेड कॉलने संपूर्ण शहरात.",
+    "h_f3_t": "वेळमर्यादा (SLA)", "h_f3_p": "प्रत्येक कामासाठी प्रतिसाद वेळ ठरलेली. वेळ ओलांडल्यास वरिष्ठांना आपोआप सूचना.",
+    "h_f4_t": "दुबार तक्रार ओळख", "h_f4_p": "एकाच ठिकाणी एकाच समस्येच्या अनेक तक्रारी एकत्र जोडल्या जातात.",
+    "h_f5_t": "पुरावा म्हणून फोटो", "h_f5_p": "नागरिकाने काढलेला फोटो संबंधित विभागाला थेट दिसतो.",
+    "h_f6_t": "प्रशासकीय नियंत्रण", "h_f6_p": "सर्व विभागांच्या तक्रारी, साधनसामग्री व कामगिरी एका कमांड सेंटरमध्ये.",
+
+    "h_sh_title": "शिरपूर — एक नजर", "h_alt_city": "शिरपूर",
+    "h_sh_p1a": "शिक्षण, आरोग्य, उद्योग आणि पायाभूत सुविधांमुळे शिरपूर हे उत्तर महाराष्ट्रातील झपाट्याने वाढणारे शहर आहे. शहर जितके मोठे, तितकी आपत्कालीन परिस्थितीत",
+    "h_sh_p1b": "जलद आणि समन्वित प्रतिसादाची", "h_sh_p1c": "गरज जास्त.",
+    "h_sh_p2": "ही प्रणाली नागरिक, नगर परिषद, पोलीस, अग्निशमन, आरोग्य आणि इतर विभागांना एकाच व्यासपीठावर आणते.",
+    "h_edu": "शिक्षण", "h_health": "आरोग्यसेवा", "h_ind": "उद्योग", "h_infra": "पायाभूत सुविधा",
+    "h_edu1": "1 एव्हिएशन अकॅडमी", "h_edu2": "13+ व्यावसायिक महाविद्यालये", "h_edu3": "20+ ACS महाविद्यालये",
+    "h_edu4": "86+ आश्रमशाळा", "h_edu5": "149+ उच्च माध्यमिक शाळा", "h_edu6": "369+ माध्यमिक शाळा", "h_edu7": "754+ प्राथमिक शाळा",
+    "h_hl1": "आर. सी. पटेल मेडिकल फाउंडेशन व रिसर्च इन्स्टिट्यूट", "h_hl2": "NICU, PICU, ICU सुविधा",
+    "h_hl3": "कॉटेज हॉस्पिटल", "h_hl4": "इंदिरा गांधी मेमोरियल हॉस्पिटल", "h_hl5": "लाईफ केअर कार्डियाक रुग्णवाहिका",
+    "h_in1": "कापड उद्योगावर आधारित विशेष आर्थिक क्षेत्र (SEZ)", "h_in2": "आशियातील पहिली गोल्ड रिफायनरी",
+    "h_in3": "सूतगिरणी", "h_in4": "गारमेंट कारखाना", "h_in5": "स्टार्च कारखाना", "h_in6": "तेल गिरण्या",
+    "h_if1": "स्वच्छ शहर, हरित शहर", "h_if2": "24x7 पाणीपुरवठा", "h_if3": "शहरात काँक्रीट रस्ते", "h_if4": "LED पथदिवे",
+
+    "h_ft_about_t": "D-ICERS — शिरपूर",
+    "h_ft_about_p": "नागरिकांच्या प्रत्येक समस्येसाठी एक व्यासपीठ, योग्य विभाग, नोंदवलेली कृती आणि पडताळलेला निकाल.",
+    "h_ft_links": "जलद दुवे", "h_ft_emg": "आपत्कालीन संपर्क",
+    "h_f_112": "112 — सर्व आपत्कालीन सेवा", "h_f_100": "100 — पोलीस", "h_f_101": "101 — अग्निशमन", "h_f_108": "108 — रुग्णवाहिका",
+    "h_copy": "© D-ICERS शिरपूर · केस स्टडी प्रकल्प · शहराची माहिती सार्वजनिक स्रोतांवर आधारित आहे",
+
+    # ---- Citizen dashboard: Women Safety card ----
+    "d_women_title": "महिला सुरक्षा — गोपनीय तक्रार",
+    "d_women_desc": "ऑनलाइन ब्लॅकमेल, धमकी, बँकिंग फसवणूक, सोशल मीडियावरील छळ — स्क्रीनशॉटसह तक्रार करा. पोलिसांना तुमचे नाव, ईमेल किंवा खाते दिसत नाही, फक्त केस कोड दिसतो.",
+    "d_women_btn": "गोपनीय तक्रार नोंदवा / माझ्या तक्रारी",
+    "d_w1091": "1091 महिला हेल्पलाइन", "d_w181": "181 महिला हेल्पलाइन", "d_w1930": "1930 सायबर फसवणूक",
+})
+
+TRANSLATIONS["en"].update({
+    # ---- Home page ----
+    "h_title": "Shirpur - Civic & Emergency Response System",
+    "h_alert_word": "ALERT",
+    "h_emg_label": "Emergency numbers:",
+    "h_e112": "112 All Services", "h_e100": "100 Police", "h_e101": "101 Fire",
+    "h_e108": "108 Ambulance", "h_e1077": "1077 Disaster Control",
+
+    "h_nav_services": "Citizen Services", "h_nav_how": "How it works", "h_nav_depts": "Departments",
+    "h_nav_features": "Features", "h_nav_shirpur": "Shirpur at a glance",
+    "h_nav_dash": "My Dashboard", "h_nav_register": "Register",
+
+    "h_chip": "Shirpur Civic Safety & Services Platform",
+    "h_h1_a": "", "h_h1_b": "Integrated Civic & Emergency", "h_h1_c": "Response System for Shirpur",
+    "h_hero_p1": "Fire, accident, water leakage, bad roads, wild animals: report any problem. With your",
+    "h_hero_pb": "live location",
+    "h_hero_p2": "it automatically reaches the right department and you see the progress of the work directly.",
+    "h_btn_report": "Report an Incident", "h_btn_track": "Track a Report", "h_btn_vol": "Become a Volunteer",
+    "h_tag": "Our Shirpur", "h_alt_sign": "Love Shirpur",
+
+    "h_st_total": "Total incidents reported", "h_st_resolved": "Complaints resolved",
+    "h_st_open": "Currently in progress", "h_st_vol": "Approved volunteers",
+
+    "h_svc_title": "Citizen Services",
+    "h_svc_sub": "You do not need to know which department to go to. Just report the problem and the system does the rest.",
+    "h_s1_t": "Report an incident / problem", "h_s1_d": "Complaint with photo and live location",
+    "h_s2_t": "Check complaint status", "h_s2_d": "Live information by ticket number",
+    "h_s3_t": "Volunteer registration", "h_s3_d": "Choose a department to help in disasters",
+    "h_s4_t": "Live map", "h_s4_d": "Incidents and nearby help centres",
+    "h_s5_t": "Notification settings", "h_s5_d": "SMS, WhatsApp, email, call alerts",
+    "h_s6_t": "Emergency help — 112", "h_s6_d": "For immediate contact",
+    "h_s7_t": "Women Safety (Anonymous Complaint)", "h_s7_d": "Online blackmail, threats, harassment — identity kept private",
+
+    "h_how_title": "How does this system work?",
+    "h_how_sub": "Every step from reporting a problem to solving it is recorded.",
+    "h_how1_t": "Report the problem", "h_how1_p": "Describe the problem and add a photo. Your live location is taken automatically.",
+    "h_how2_t": "Automatic classification", "h_how2_p": "The system decides the type, priority (critical/high/medium/low) and the right department.",
+    "h_how3_t": "Action by the department", "h_how3_p": "The officer gets SMS, WhatsApp and email. A team is sent, and other departments are asked for help if needed.",
+    "h_how4_t": "Live status and outcome", "h_how4_p": "You get a message at every stage and see the outcome when the work is done.",
+
+    "h_dep_title": "Participating Departments",
+    "h_dep_sub": "Every department has its own dashboard, action checklist, teams and resources.",
+    "h_d1_n": "Fire", "h_d1_d": "Fire, rescue work, building collapse",
+    "h_d2_n": "Police", "h_d2_d": "Accidents, crime, traffic control",
+    "h_d3_n": "Health", "h_d3_d": "Ambulances, hospitals, medical help",
+    "h_d4_n": "Forest", "h_d4_d": "Leopards, snakes and wild animals",
+    "h_d5_n": "Municipal Council", "h_d5_d": "Roads, water, sanitation, trees, streetlights",
+    "h_d6_n": "Electricity", "h_d6_d": "Poles, wires, power cuts",
+    "h_d7_n": "Disaster Management", "h_d7_d": "Floods, landslides, cyclones, shelters",
+    "h_d8_n": "Volunteers", "h_d8_d": "Citizen help, approved by departments",
+
+    "h_feat_title": "System Features",
+    "h_f1_t": "Live map", "h_f1_p": "The incident shows at the exact place, with the nearest fire station, hospital, shelter and distance.",
+    "h_f2_t": "Emergency alerts", "h_f2_p": "Warnings about storms and floods reach the whole city by SMS, WhatsApp, email and recorded calls.",
+    "h_f3_t": "Response time (SLA)", "h_f3_p": "Every task has a fixed response time. Seniors are alerted automatically if it is exceeded.",
+    "h_f4_t": "Duplicate report detection", "h_f4_p": "Many reports of the same problem at the same place are joined together.",
+    "h_f5_t": "Photo as evidence", "h_f5_p": "The photo taken by the citizen is shown directly to the concerned department.",
+    "h_f6_t": "Administrative control", "h_f6_p": "Reports, resources and performance of all departments in one command center.",
+
+    "h_sh_title": "Shirpur at a glance", "h_alt_city": "Shirpur",
+    "h_sh_p1a": "With education, healthcare, industry and infrastructure, Shirpur is a fast-growing city in North Maharashtra. The bigger the city, the greater the need for",
+    "h_sh_p1b": "quick and coordinated response", "h_sh_p1c": "in emergencies.",
+    "h_sh_p2": "This system brings citizens, the Municipal Council, Police, Fire, Health and other departments onto one platform.",
+    "h_edu": "Education", "h_health": "Healthcare", "h_ind": "Industry", "h_infra": "Infrastructure",
+    "h_edu1": "1 Aviation Academy", "h_edu2": "13+ professional colleges", "h_edu3": "20+ ACS colleges",
+    "h_edu4": "86+ ashram schools", "h_edu5": "149+ higher secondary schools", "h_edu6": "369+ secondary schools", "h_edu7": "754+ primary schools",
+    "h_hl1": "R. C. Patel Medical Foundation & Research Institute", "h_hl2": "NICU, PICU, ICU facilities",
+    "h_hl3": "Cottage Hospital", "h_hl4": "Indira Gandhi Memorial Hospital", "h_hl5": "Life Care cardiac ambulance",
+    "h_in1": "Textile-based Special Economic Zone (SEZ)", "h_in2": "Asia's first gold refinery",
+    "h_in3": "Spinning mill", "h_in4": "Garment factory", "h_in5": "Starch factory", "h_in6": "Oil mills",
+    "h_if1": "Clean city, green city", "h_if2": "24x7 water supply", "h_if3": "Concrete roads in the city", "h_if4": "LED streetlights",
+
+    "h_ft_about_t": "D-ICERS — Shirpur",
+    "h_ft_about_p": "One platform for every citizen problem, the right department, recorded action and a verified outcome.",
+    "h_ft_links": "Quick links", "h_ft_emg": "Emergency contacts",
+    "h_f_112": "112 — All emergency services", "h_f_100": "100 — Police", "h_f_101": "101 — Fire", "h_f_108": "108 — Ambulance",
+    "h_copy": "© D-ICERS Shirpur · Case study project · City information is based on public sources",
+
+    # ---- Citizen dashboard: Women Safety card ----
+    "d_women_title": "Women Safety — Anonymous Complaint",
+    "d_women_desc": "Online blackmail, threats, banking fraud, social media harassment: complain with screenshots. Police cannot see your name, email or account, only a case code.",
+    "d_women_btn": "File anonymous complaint / My complaints",
+    "d_w1091": "1091 Women Helpline", "d_w181": "181 Women Helpline", "d_w1930": "1930 Cyber Fraud",
+})

@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tw('ws_title') }}{% endblock %}
+
+{% block content %}
+{% set S_FORM = "display:block!important;width:100%!important;max-width:100%!important;margin:16px 0 0 0!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;" %}
+{% set S_FIELD = "display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;width:100%!important;box-sizing:border-box!important;margin:0 0 16px 0!important;padding:16px!important;background:#fafbfc!important;border:1px solid #cfd4da!important;border-radius:6px!important;" %}
+{% set S_LABEL = "display:block!important;width:100%!important;margin:0!important;padding:0!important;font-weight:600!important;font-size:15px!important;text-align:left!important;color:#222!important;" %}
+{% set S_INPUT = "display:block!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;min-height:44px!important;height:auto!important;margin:0!important;padding:10px!important;border:1px solid #b8bfc7!important;border-radius:4px!important;background:#fff!important;font:inherit!important;" %}
+{% set S_AREA = S_INPUT ~ "min-height:140px!important;resize:vertical!important;" %}
+{% set S_AREA_SM = S_INPUT ~ "min-height:70px!important;resize:vertical!important;" %}
+{% set S_CKROW = "display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px!important;width:100%!important;margin:0!important;padding:0!important;font-weight:500!important;cursor:pointer!important;" %}
+{% set S_CKBOX = "width:18px!important;height:18px!important;min-height:0!important;margin:0!important;padding:0!important;flex:0 0 auto!important;" %}
+{% set S_BTN = "display:block!important;width:100%!important;box-sizing:border-box!important;margin:6px 0 0 0!important;padding:13px 18px!important;border:0!important;border-radius:4px!important;background:#b0124a!important;color:#fff!important;font-weight:600!important;font-size:16px!important;cursor:pointer!important;" %}
+{% set S_BTN_SM = "display:inline-block!important;width:auto!important;margin:0!important;padding:9px 20px!important;border:0!important;border-radius:4px!important;background:#b0124a!important;color:#fff!important;font-weight:600!important;font-size:14px!important;cursor:pointer!important;" %}
+
+<div class="ws-wrap">
+
+{% if state == 'need_gender' %}
+    <div class="ws-card">
+        <h1>🛡️ {{ tw('ws_title') }}</h1>
+        <p>{{ tw('ws_need_gender') }}</p>
+        <form method="POST" action="/women-safety/gender" style="{{ S_FORM }}">
+            <div style="{{ S_FIELD }}">
+                <label style="{{ S_CKROW }}"><input type="radio" name="gender" value="female" required style="{{ S_CKBOX }}"> <span>{{ tw('female') }}</span></label>
+                <label style="{{ S_CKROW }}"><input type="radio" name="gender" value="male" style="{{ S_CKBOX }}"> <span>{{ tw('male') }}</span></label>
+            </div>
+            <button type="submit" style="{{ S_BTN }}">{{ tw('ws_save') }}</button>
+        </form>
+    </div>
+
+{% elif state == 'denied' %}
+    <div class="ws-card">
+        <h1>🛡️ {{ tw('ws_title') }}</h1>
+        <p>{{ tw('ws_only_women') }}</p>
+    </div>
+
+{% else %}
+    <div class="ws-card">
+        <h1>🛡️ {{ tw('ws_title') }}</h1>
+        <p class="ws-intro">{{ tw('ws_intro') }}</p>
+
+        <div class="ws-help">
+            <strong>📞 {{ tw('ws_help_title') }}</strong>
+            <div>{{ tw('ws_help_body') }}</div>
+        </div>
+
+        {% if done %}
+            <div class="ws-success">
+                ✅ {{ tw('ws_success') }} <strong>{{ done }}</strong><br>
+                <small>{{ tw('ws_keep_code') }}</small>
+            </div>
+        {% endif %}
+        {% if error %}
+            <p class="ws-error">{{ error }}</p>
+        {% endif %}
+
+        <form method="POST" action="/women-safety/report" enctype="multipart/form-data" style="{{ S_FORM }}">
+
+            <div style="{{ S_FIELD }}">
+                <label for="wsCat" style="{{ S_LABEL }}">{{ tw('ws_category') }} *</label>
+                <select name="category" id="wsCat" required style="{{ S_INPUT }}">
+                    <option value="">{{ tw('ws_select') }}</option>
+                    {% for k, label in cats %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div style="{{ S_FIELD }}">
+                <label for="wsPlat" style="{{ S_LABEL }}">{{ tw('ws_platform') }}</label>
+                <select name="platform" id="wsPlat" style="{{ S_INPUT }}">
+                    {% for k, label in plats %}<option value="{{ k }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div style="{{ S_FIELD }}">
+                <label for="wsAccused" style="{{ S_LABEL }}">{{ tw('ws_accused') }}</label>
+                <input type="text" name="accused_info" id="wsAccused" maxlength="300"
+                       placeholder="{{ tw('ws_accused_ph') }}" style="{{ S_INPUT }}">
+            </div>
+
+            <div style="{{ S_FIELD }}">
+                <label for="wsDate" style="{{ S_LABEL }}">{{ tw('ws_date') }}</label>
+                <input type="date" name="incident_date" id="wsDate" max="{{ today }}" style="{{ S_INPUT }}">
+            </div>
+
+            <div style="{{ S_FIELD }}">
+                <label for="wsDesc" style="{{ S_LABEL }}">{{ tw('ws_desc') }} *</label>
+                <textarea name="description" id="wsDesc" rows="6" minlength="10" maxlength="3000" required
+                          placeholder="{{ tw('ws_desc_ph') }}" style="{{ S_AREA }}"></textarea>
+            </div>
+
+            <div style="{{ S_FIELD }}">
+                <label for="wsShots" style="{{ S_LABEL }}">{{ tw('ws_shots') }}</label>
+                <input type="file" name="screenshots" id="wsShots" accept="image/jpeg,image/png,image/webp" multiple style="{{ S_INPUT }}">
+                <small style="display:block!important;color:#777!important;font-size:13px!important;line-height:1.4!important;">{{ tw('ws_shots_hint') }}</small>
+            </div>
+
+            <div style="{{ S_FIELD }}">
+                <label for="wsShare" style="{{ S_CKROW }}">
+                    <input type="checkbox" name="share_contact" id="wsShare" style="{{ S_CKBOX }}">
+                    <span>{{ tw('ws_share') }}</span>
+                </label>
+                <div id="wsPhoneBox" style="display:none;width:100%;">
+                    <input type="tel" name="contact_phone" id="wsPhone" maxlength="10" pattern="[0-9]{10}"
+                           placeholder="{{ tw('ws_phone') }}" style="{{ S_INPUT }}">
+                </div>
+            </div>
+
+            <button type="submit" style="{{ S_BTN }}">{{ tw('ws_submit') }}</button>
+        </form>
+    </div>
+
+    <div class="ws-card">
+        <h2>{{ tw('ws_mine') }}</h2>
+        {% if not mine %}
+            <p>{{ tw('ws_none') }}</p>
+        {% else %}
+            {% for m in mine %}
+                <div class="ws-row">
+                    <div><strong>{{ m.code }}</strong> · {{ m.category }}</div>
+                    <div class="ws-small">{{ m.created }}</div>
+                    <div><span class="ws-badge">{{ tw('st_' ~ m.status) }}</span></div>
+
+                    {% if m.msgs %}
+                        <div class="ws-thread-title">{{ tw('ws_thread') }}</div>
+                        <div class="ws-thread">
+                            {% for x in m.msgs %}
+                                <div class="ws-msg {{ 'ws-police' if x.sender == 'police' else 'ws-me' }}">
+                                    <div class="ws-msg-head">{{ tw('wc_from_police') if x.sender == 'police' else tw('ws_you') }} · {{ x.time }}</div>
+                                    <div>{{ x.body }}</div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    {% if m.status == 'Closed' %}
+                        <div class="ws-small" style="margin-top:8px">{{ tw('ws_closed_note') }}</div>
+                    {% elif m.msgs %}
+                        <form method="POST" action="/women-safety/{{ m.code }}/reply" style="{{ S_FORM }}">
+                            <textarea name="body" rows="2" maxlength="1000" required
+                                      placeholder="{{ tw('ws_reply_ph') }}" style="{{ S_AREA_SM }}"></textarea>
+                            <button type="submit" style="{{ S_BTN_SM }}margin-top:8px!important;">{{ tw('ws_reply_btn') }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+{% endif %}
+
+</div>
+
+<style>
+    .ws-wrap { max-width: 720px; margin: 24px auto; padding: 0 14px; width: 100%; box-sizing: border-box; }
+    .ws-card { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 20px; margin-bottom: 18px; box-sizing: border-box; }
+    .ws-card h1 { margin-top: 0; font-size: 22px; }
+    .ws-card h2 { margin-top: 0; font-size: 18px; }
+    .ws-intro { color: #444; line-height: 1.6; }
+    .ws-help { background: #fff4e5; border: 1px solid #f5c37a; border-radius: 8px; padding: 12px; margin: 14px 0; line-height: 1.6; }
+    .ws-success { background: #e8f7ee; border: 1px solid #8ad3a3; border-radius: 8px; padding: 12px; margin-bottom: 14px; }
+    .ws-error { background: #fdecec; border: 1px solid #f19b9b; border-radius: 8px; padding: 10px; color: #a11; }
+    .ws-row { border-top: 1px solid #eee; padding: 12px 0; }
+    .ws-small { color: #777; font-size: 13px; }
+    .ws-badge { display: inline-block; background: #eef1f5; border-radius: 12px; padding: 2px 10px; font-size: 13px; }
+    .ws-thread-title { font-size: 12px; color: #777; text-transform: uppercase; letter-spacing: .03em; margin: 12px 0 6px; }
+    .ws-thread { display: flex; flex-direction: column; gap: 8px; }
+    .ws-msg { max-width: 85%; padding: 8px 12px; border-radius: 10px; line-height: 1.5; }
+    .ws-msg.ws-police { align-self: flex-start; background: #fde8ef; }
+    .ws-msg.ws-me { align-self: flex-end; background: #eef1f5; }
+    .ws-msg-head { font-size: 12px; color: #777; margin-bottom: 2px; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    (function () {
+        var share = document.getElementById('wsShare');
+        var box = document.getElementById('wsPhoneBox');
+        var phone = document.getElementById('wsPhone');
+        var shots = document.getElementById('wsShots');
+        if (share && box && phone) {
+            share.addEventListener('change', function () {
+                box.style.display = share.checked ? 'block' : 'none';
+                phone.required = share.checked;
+            });
+        }
+        if (shots) {
+            shots.addEventListener('change', function () {
+                if (shots.files.length > {{ max_files|default(5) }}) {
+                    alert("{{ tw('ws_max_files') }}");
+                    shots.value = '';
+                }
+            });
+        }
+    })();
+</script>
+{% endblock %}

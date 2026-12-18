@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}{{ t('title_suffix') }}{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .lang-switch {
+            display: inline-flex;
+            border: 1px solid #cfd4da;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-left: 12px;
+            vertical-align: middle;
+        }
+        .lang-switch a {
+            padding: 5px 12px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            color: #333;
+            background: #fff;
+        }
+        .lang-switch a.lang-active {
+            background: #1a56db;
+            color: #fff;
+        }
+    </style>
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+
+    <nav class="navbar">
+        <div class="brand-block">
+            <div class="logo">{{ t('site_name') }}</div>
+            {% if session.get('user_id') %}
+                <div class="profile-wrapper">
+                    <button class="profile-trigger" onclick="toggleProfileMenu()">
+                        <span class="profile-avatar">{{ session.get('user_name')[0] | upper }}</span>
+                        <span class="profile-name">{{ session.get('user_name') }}</span>
+                        <span class="profile-caret">▾</span>
+                    </button>
+
+                    <div class="profile-menu" id="profileMenu">
+                        <div class="profile-card">
+                            <div class="profile-avatar-lg">{{ session.get('user_name')[0] | upper }}</div>
+                            <div class="profile-card-name">{{ session.get('user_name') }}</div>
+                            <div class="profile-card-email">{{ session.get('user_email', '') }}</div>
+                            <div class="profile-card-role">
+                                {% if session.get('role') == 'user' %}{{ t('role_user') }}
+                                {% elif session.get('role') == 'admin' %}{{ t('role_admin') }}
+                                {% elif session.get('role') == 'department' %}{{ t('role_department') }}
+                                {% else %}{{ session.get('role') | capitalize }}{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="profile-options">
+                            {% if session.get('role') == 'user' %}
+                                <a href="/dashboard" class="profile-option">📊 {{ t('my_dashboard') }}</a>
+                                <a href="/incident/new" class="profile-option">🚨 {{ t('report_incident') }}</a>
+                                <a href="/my-reports" class="profile-option">📋 {{ t('my_reports') }}</a>
+                                <a href="/track" class="profile-option">🔎 {{ t('track_report') }}</a>
+                                {% if is_female %}
+                                    <a href="/women-safety" class="profile-option">🛡️ {{ tw('menu_women') }}</a>
+                                {% endif %}
+                                <a href="/volunteer" class="profile-option">🙋 {{ t('become_volunteer') }}</a>
+                                <a href="/map" class="profile-option">🗺️ {{ t('live_map') }}</a>
+                            {% elif session.get('role') == 'admin' %}
+                                <a href="/admin" class="profile-option">🛠️ {{ t('manage_reports') }}</a>
+                                <a href="/dashboard" class="profile-option">📊 {{ t('command_center') }}</a>
+                                <a href="/department" class="profile-option">🏢 {{ t('departments') }}</a>
+                                <a href="/department/women-cell" class="profile-option">🛡️ {{ tw('menu_women_cell') }}</a>
+                                <a href="/department/volunteers" class="profile-option">🙋 {{ t('volunteers') }}</a>
+                                <a href="/simulation" class="profile-option">🧪 {{ t('simulation') }}</a>
+                                <a href="/map" class="profile-option">🗺️ {{ t('live_map') }}</a>
+                            {% elif session.get('role') == 'department' %}
+                                <a href="/department" class="profile-option">🏢 {{ t('my_department') }}</a>
+                                {% if is_police %}
+                                    <a href="/department/women-cell" class="profile-option">🛡️ {{ tw('menu_women_cell') }}</a>
+                                {% endif %}
+                                <a href="/map" class="profile-option">🗺️ {{ t('live_map') }}</a>
+                                <a href="/department/volunteers" class="profile-option">🙋 {{ t('volunteers') }}</a>
+                            {% endif %}
+                        </div>
+
+                        <a href="/notifications/settings" class="profile-option" style="display:block">🔔 {{ t('notif_settings') }}</a>
+                        <a href="/logout" class="profile-logout">⏻ {{ t('logout') }}</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="nav-menu">
+            <a href="/" class="{{ 'nav-active' if request.path == '/' }}">{{ t('nav_home') }}</a>
+            {% if not session.get('user_id') %}
+                <a href="/login" class="nav-login">{{ t('nav_login') }}</a>
+                <a href="/register" class="nav-register">{{ t('nav_register') }}</a>
+            {% endif %}
+
+            <span class="lang-switch">
+                <a href="/set-lang/mr" class="{{ 'lang-active' if lang == 'mr' }}">मराठी</a>
+                <a href="/set-lang/en" class="{{ 'lang-active' if lang == 'en' }}">EN</a>
+            </span>
+        </div>
+    </nav>
+
+    {% block content %}{% endblock %}
+
+    {% block footer %}
+    <footer class="footer">
+        <p>{{ t('footer_text') }}</p>
+    </footer>
+    {% endblock %}
+
+    {% block scripts %}{% endblock %}
+
+    <script>
+    function toggleProfileMenu() {
+        document.getElementById('profileMenu').classList.toggle('open');
+    }
+    document.addEventListener('click', function(e) {
+        const wrapper = document.querySelector('.profile-wrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+            document.getElementById('profileMenu').classList.remove('open');
+        }
+    });
+    </script>
+
+</body>
+</html>

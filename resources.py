@@ -1,0 +1,61 @@
+# (icon, name, total, available, note)
+# Seeded once. After that, department officers update the numbers from their dashboard.
+DEFAULT_RESOURCES = {
+    "Fire": [
+        ("🚒", "Fire Engines", 6, 5, "Spread across 3 fire stations"),
+        ("🚛", "Water Tankers", 4, 4, ""),
+        ("🚨", "Rescue Vehicles", 2, 2, ""),
+        ("🧑‍🚒", "Firefighters on Duty", 40, 34, "Current shift"),
+        ("🪜", "Hydraulic Platforms", 1, 1, "For high-rise fires"),
+        ("😷", "Breathing Apparatus Sets", 20, 18, ""),
+    ],
+    "Police": [
+        ("🚓", "Patrol Vehicles", 12, 9, ""),
+        ("🚦", "Traffic Units", 6, 5, ""),
+        ("👮", "Officers on Duty", 80, 62, "Current shift"),
+        ("⚡", "Quick Response Teams", 4, 3, ""),
+        ("🚧", "Barricade Sets", 20, 20, ""),
+    ],
+    "Health": [
+        ("🚑", "Ambulances", 8, 6, "Basic and advanced life support"),
+        ("🩺", "Doctors on Duty", 15, 11, "Current shift"),
+        ("👩‍⚕️", "Nurses & Paramedics", 30, 24, "Current shift"),
+        ("🛏️", "ICU Beds", 12, 5, "Across district hospitals"),
+        ("🏥", "General Beds", 60, 32, ""),
+        ("🫁", "Oxygen Cylinders", 50, 41, ""),
+        ("🩸", "Blood Units", 120, 85, ""),
+    ],
+    "Forest": [
+        ("🐆", "Rapid Rescue Teams", 3, 3, ""),
+        ("🚙", "Rescue Vehicles", 4, 3, ""),
+        ("💉", "Tranquilizer Kits", 5, 5, ""),
+        ("🪤", "Trap Cages", 6, 4, ""),
+        ("🌲", "Forest Guards on Duty", 25, 19, "Current shift"),
+        ("🩺", "Wildlife Veterinarians", 3, 2, ""),
+    ],
+    "Municipality": [
+        ("🛣️", "Road Repair Crews", 5, 4, ""),
+        ("🔧", "Pipeline Repair Teams", 3, 3, ""),
+        ("🚰", "Water Tankers", 6, 5, ""),
+        ("🚜", "JCB / Earthmovers", 4, 3, ""),
+        ("🌳", "Tree Cutting Crews", 2, 2, ""),
+        ("🗑️", "Sanitation Crews", 10, 8, ""),
+        ("🚚", "Garbage Trucks", 8, 7, ""),
+    ],
+    "Electricity": [
+        ("🔌", "Line Repair Crews", 6, 5, ""),
+        ("🚧", "Bucket Trucks", 3, 2, ""),
+        ("🚐", "Emergency Vans", 4, 4, ""),
+        ("👷", "Linemen on Duty", 24, 18, "Current shift"),
+        ("🔋", "Spare Transformers", 5, 5, ""),
+        ("🪵", "Spare Poles", 40, 36, ""),
+    ],
+    "Disaster Management": [
+        ("🛟", "NDRF Teams", 3, 3, ""),
+        ("🚤", "Rescue Boats", 6, 6, ""),
+        ("🚌", "Evacuation Buses", 5, 5, ""),
+        ("⛺", "Relief Shelters", 8, 8, ""),
+        ("🎒", "Relief Kits", 500, 460, ""),
+        ("🍱", "Food Packets", 2000, 1800, ""),
+    ],
+}

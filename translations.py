@@ -1,0 +1,108 @@
+# translations.py
+DEFAULT_LANG = "mr"
+
+TRANSLATIONS = {
+    "en": {
+        "site_name": "Smart-Shirpur",
+        "nav_home": "Home",
+        "nav_login": "Login",
+        "nav_register": "Register",
+        "my_dashboard": "My Dashboard",
+        "report_incident": "Report Incident (New)",
+        "my_reports": "My Reports",
+        "track_report": "Track Report",
+        "become_volunteer": "Become a Volunteer",
+        "live_map": "Live Map",
+        "manage_reports": "Manage Reports",
+        "command_center": "Command Center",
+        "departments": "Departments",
+        "volunteers": "Volunteers",
+        "simulation": "Simulation Mode",
+        "my_department": "My Department",
+        "notif_settings": "Notification Settings",
+        "logout": "Logout",
+        "role_user": "Citizen",
+        "role_admin": "Admin",
+        "role_department": "Department",
+        "footer_text": "Disaster Management System — Built for safer communities.",
+        "title_suffix": "Disaster Management System",
+
+        "login_title": "Login",
+        "email": "Email",
+        "password": "Password",
+        "login_btn": "Login",
+        "or": "or",
+        "google_btn": "Continue with Google",
+        "no_account": "Don't have an account?",
+        "register_here": "Register here",
+        "forgot_q": "Forgot Password?",
+
+        "register_title": "Register",
+        "full_name": "Full Name",
+        "register_btn": "Register",
+        "have_account": "Already have an account?",
+        "login_here": "Login here",
+
+        "forgot_title": "Forgot Password",
+        "forgot_info": "Enter your registered email and we'll send you a link to reset your password.",
+        "send_link": "Send Reset Link",
+        "back_login": "Back to Login",
+
+        "err_invalid_login": "Invalid email or password.",
+        "err_email_exists": "Email already registered.",
+    },
+    "mr": {
+        "site_name": "स्मार्ट-शिरपूर",
+        "nav_home": "मुख्यपृष्ठ",
+        "nav_login": "लॉगिन",
+        "nav_register": "नोंदणी",
+        "my_dashboard": "माझा डॅशबोर्ड",
+        "report_incident": "घटना नोंदवा (नवीन)",
+        "my_reports": "माझ्या तक्रारी",
+        "track_report": "तक्रार ट्रॅक करा",
+        "become_volunteer": "स्वयंसेवक व्हा",
+        "live_map": "लाइव्ह नकाशा",
+        "manage_reports": "तक्रारी व्यवस्थापन",
+        "command_center": "कमांड सेंटर",
+        "departments": "विभाग",
+        "volunteers": "स्वयंसेवक",
+        "simulation": "सिम्युलेशन मोड",
+        "my_department": "माझा विभाग",
+        "notif_settings": "सूचना सेटिंग्ज",
+        "logout": "लॉगआउट",
+        "role_user": "नागरिक",
+        "role_admin": "प्रशासक",
+        "role_department": "विभाग अधिकारी",
+        "footer_text": "आपत्ती व्यवस्थापन प्रणाली — सुरक्षित समाजासाठी.",
+        "title_suffix": "आपत्ती व्यवस्थापन प्रणाली",
+
+        "login_title": "लॉगिन",
+        "email": "ईमेल",
+        "password": "पासवर्ड",
+        "login_btn": "लॉगिन करा",
+        "or": "किंवा",
+        "google_btn": "Google ने पुढे जा",
+        "no_account": "खाते नाही?",
+        "register_here": "येथे नोंदणी करा",
+        "forgot_q": "पासवर्ड विसरलात?",
+
+        "register_title": "नोंदणी",
+        "full_name": "पूर्ण नाव",
+        "register_btn": "नोंदणी करा",
+        "have_account": "आधीच खाते आहे?",
+        "login_here": "येथे लॉगिन करा",
+
+        "forgot_title": "पासवर्ड विसरलात",
+        "forgot_info": "तुमचा नोंदणीकृत ईमेल टाका, आम्ही पासवर्ड रीसेट करण्यासाठी लिंक पाठवू.",
+        "send_link": "रीसेट लिंक पाठवा",
+        "back_login": "लॉगिनकडे परत",
+
+        "err_invalid_login": "ईमेल किंवा पासवर्ड चुकीचा आहे.",
+        "err_email_exists": "हा ईमेल आधीच नोंदणीकृत आहे.",
+    },
+}
+
+
+def t(key, lang=DEFAULT_LANG):
+    """Translate key. Fallback: English, then the key itself."""
+    return TRANSLATIONS.get(lang, {}).get(key) or TRANSLATIONS["en"].get(key, key)

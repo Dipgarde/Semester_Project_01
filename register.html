@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('register_title') }} - {{ t('title_suffix') }}{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <h1>{{ t('register_title') }}</h1>
+
+    {% if error %}
+        <p class="auth-error">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST">
+        <input type="text" name="name" placeholder="{{ t('full_name') }}" required>
+        <input type="email" name="email" placeholder="{{ t('email') }}" required>
+
+        <div class="gender-group">
+            <span class="gender-q">{{ tw('gender_q') }} *</span>
+            <label><input type="radio" name="gender" value="female" required> {{ tw('female') }}</label>
+            <label><input type="radio" name="gender" value="male"> {{ tw('male') }}</label>
+        </div>
+
+        <div class="password-wrapper">
+            <input type="password" name="password" id="registerPassword" placeholder="{{ t('password') }}" required>
+            <span class="toggle-password" onclick="togglePassword('registerPassword', this)">👁️</span>
+        </div>
+
+        <button type="submit">{{ t('register_btn') }}</button>
+    </form>
+    <p class="auth-switch">{{ t('have_account') }} <a href="/login">{{ t('login_here') }}</a></p>
+</div>
+
+<style>
+    .gender-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 10px 0; text-align: left; }
+    .gender-q { width: 100%; font-weight: 600; font-size: 14px; }
+    .gender-group label { display: flex; align-items: center; gap: 6px; }
+    .gender-group input[type=radio] { width: auto; margin: 0; }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+{% endblock %}

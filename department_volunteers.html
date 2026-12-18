@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Volunteers - D-ICERS{% endblock %}
+{% block content %}
+<div class="dash-header">
+    <div class="dash-title-row">
+        <div><h1>🙋 {{ dept }} Volunteers</h1><p>Citizens who registered to help your department.</p></div>
+        <div style="display:flex; gap:12px; align-items:center">
+            {% if session.get('role') == 'admin' %}
+            <select class="admin-select" onchange="location.href='/department/volunteers?dept=' + encodeURIComponent(this.value)">
+                <option value="">All Departments</option>
+                {% for d in departments %}<option {{ 'selected' if d == selected }}>{{ d }}</option>{% endfor %}
+            </select>
+            {% endif %}
+            <a href="/department{{ '?dept=' ~ selected if selected else '' }}" class="qa-btn qa-blue">← Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+
+<div class="dash-content"><div class="dash-section">
+<table class="dash-table">
+    <thead><tr><th>Name</th><th>Phone</th>{% if not selected and session.get('role') == 'admin' %}<th>Department</th>{% endif %}<th>Area</th><th>Skills</th><th>Availability</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+    {% for v in rows %}
+    <tr>
+        <td>{{ v[1] }}<br><small>{{ v[9].strftime('%d %b %Y') }}</small></td>
+        <td><a href="tel:{{ v[2] }}">{{ v[2] }}</a></td>
+        {% if not selected and session.get('role') == 'admin' %}<td>{{ v[3] }}</td>{% endif %}
+        <td>{{ v[4] }}</td>
+        <td>{{ v[5] }}{% if v[7] %}<br><small>💬 {{ v[7] }}</small>{% endif %}</td>
+        <td>{{ v[6] }}</td>
+        <td><span class="status status-{{ 'resolved' if v[8]=='Approved' else 'active' }}">{{ v[8] }}</span></td>
+        <td>
+            <form method="POST" action="/department/volunteers/{{ v[0] }}/status" style="display:flex; gap:6px">
+                <input type="hidden" name="dept" value="{{ selected }}">
+                {% if v[8] != 'Approved' %}<button name="status" value="Approved" class="mini-btn">✅ Approve</button>{% endif %}
+                {% if v[8] != 'Rejected' %}<button name="status" value="Rejected" class="mini-btn">✖ Reject</button>{% endif %}
+            </form>
+        </td>
+    </tr>
+    {% else %}<tr><td colspan="8">No volunteers yet.</td></tr>{% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}

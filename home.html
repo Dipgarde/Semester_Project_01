@@ -1,0 +1,352 @@
+{% extends "base.html" %}
+{% block title %}{{ t('h_title') }}{% endblock %}
+
+{% block head_extra %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+    .hp { font-family: "Noto Sans Devanagari", "Mukta", system-ui, sans-serif; color: #0f172a; }
+    .hp * { box-sizing: border-box; }
+    .hp a { text-decoration: none; }
+    .hp-wrap { max-width: 1180px; margin: 0 auto; padding: 0 22px; }
+    .hp h2.hp-title { font-size: 30px; font-weight: 800; margin: 0 0 6px; color: #0f1b33; }
+    .hp .hp-sub { color: #64748b; margin: 0 0 26px; }
+    .hp section { padding: 56px 0; }
+    .hp-bar { width: 64px; height: 4px; background: linear-gradient(90deg, #f97316, #14b8a6); border-radius: 4px; margin: 10px 0 14px; }
+
+    /* alert + emergency strip */
+    .hp-alert { padding: 12px 22px; font-weight: 700; text-align: center; color: #fff; }
+    .hp-alert.Emergency { background: #b91c1c; } .hp-alert.Warning { background: #d97706; } .hp-alert.Advisory { background: #0369a1; }
+    .hp-emg { background: #7f1d1d; color: #fff; font-size: 14px; padding: 8px 22px; text-align: center; font-weight: 600; }
+    .hp-emg a { color: #fff; margin: 0 10px; white-space: nowrap; }
+    .hp-emg a:hover { text-decoration: underline; }
+
+    /* sub nav (government portal style) */
+    .hp-nav { background: #fff; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 50; }
+    .hp-nav .hp-wrap { display: flex; gap: 4px; overflow-x: auto; }
+    .hp-nav a { padding: 14px 18px; color: #0f1b33; font-weight: 600; white-space: nowrap; border-bottom: 3px solid transparent; }
+    .hp-nav a:hover { background: #fff7ed; border-bottom-color: #f97316; }
+    .hp-nav a.hp-hot { background: #f97316; color: #fff; }
+
+    /* hero */
+    .hp-hero { background: radial-gradient(1200px 500px at 85% 0%, rgba(20,184,166,.35), transparent 60%),
+               linear-gradient(135deg, #0b1630 0%, #13294f 60%, #0f3b4a 100%); color: #fff; padding: 64px 0 76px; position: relative; overflow: hidden; }
+    .hp-hero::after { content: ""; position: absolute; inset: auto 0 0 0; height: 40px; background: linear-gradient(to top, #fff, transparent); opacity: .08; }
+    .hp-hero .hp-wrap { display: grid; grid-template-columns: 1.15fr .85fr; gap: 40px; align-items: center; }
+    .hp-chip { display: inline-block; background: hsla(0, 14%, 90%, 0.085); border: 1px solid rgba(255,255,255,.25); padding: 6px 14px; border-radius: 20px; font-size: 14px; margin-bottom: 16px; }
+    .hp-hero h1 { font-size: 44px; line-height: 1.25; margin: 0 0 16px; font-weight: 800; }
+    .hp-hero h1 span { color: #5eead4; }
+    .hp-hero p { font-size: 18px; line-height: 1.7; color: #dbeafe; margin: 0 0 26px; max-width: 580px; }
+    .hp-btns { display: flex; gap: 12px; flex-wrap: wrap; }
+    .hp-btn { display: inline-flex; align-items: center; gap: 8px; padding: 14px 24px; border-radius: 12px; font-weight: 700; font-size: 16px; transition: transform .15s, box-shadow .15s; }
+    .hp-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.3); }
+    .hp-btn.red { background: #ef4444; color: #fff; }
+    .hp-btn.light { background: #fff; color: #0f1b33; }
+    .hp-btn.ghost { border: 2px solid rgba(255,255,255,.6); color: #fff; }
+    .hp-photo { position: relative; }
+    .hp-photo img { width: 100%; border-radius: 22px; box-shadow: 0 25px 60px rgba(0,0,0,.5); border: 6px solid rgba(255,255,255,.9); display: block; }
+    .hp-photo .tag { position: absolute; left: -14px; bottom: 22px; background: #f97316; color: #fff; padding: 10px 18px; border-radius: 12px; font-weight: 800; box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+
+    /* live stats */
+    .hp-stats { margin-top: -42px; position: relative; z-index: 5; padding: 0 !important; }
+    .hp-stats .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .hp-stat { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 12px 34px rgba(15,23,42,.14); border-top: 5px solid #14b8a6; text-align: center; }
+    .hp-stat:nth-child(2) { border-top-color: #22c55e; } .hp-stat:nth-child(3) { border-top-color: #f97316; } .hp-stat:nth-child(4) { border-top-color: #8b5cf6; }
+    .hp-stat b { display: block; font-size: 38px; font-weight: 800; color: #0f1b33; }
+    .hp-stat span { color: #64748b; font-weight: 600; }
+
+    /* service cards (like the PWD portal) */
+    .hp-svc { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .hp-card { display: flex; align-items: center; gap: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 20px; color: #0f172a; transition: all .2s; }
+    .hp-card:hover { border-color: #f97316; box-shadow: 0 10px 28px rgba(249,115,22,.18); transform: translateY(-3px); }
+    .hp-card .go { flex: 0 0 52px; height: 52px; border-radius: 50%; background: #c2410c; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+    .hp-card b { display: block; font-size: 17px; }
+    .hp-card small { color: #64748b; }
+    .hp-card.women { border-color: #f9a8d4; background: #fdf2f8; }
+    .hp-card.women .go { background: #b0124a; }
+
+    /* how it works */
+    .hp-gray { background: #f8fafc; }
+    .hp-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; counter-reset: s; }
+    .hp-step { background: #fff; border-radius: 16px; padding: 24px 20px; box-shadow: 0 4px 16px rgba(15,23,42,.07); position: relative; }
+    .hp-step::before { counter-increment: s; content: counter(s); position: absolute; top: -16px; left: 18px; width: 38px; height: 38px; background: linear-gradient(135deg, #f97316, #ea580c); color: #fff; font-weight: 800; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+    .hp-step .ic { font-size: 34px; margin-bottom: 8px; }
+    .hp-step b { display: block; margin-bottom: 6px; font-size: 18px; }
+    .hp-step p { margin: 0; color: #475569; line-height: 1.6; font-size: 15px; }
+
+    /* departments */
+    .hp-dept { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .hp-d { background: #fff; border-radius: 16px; padding: 22px 18px; text-align: center; border: 1px solid #e2e8f0; transition: all .2s; }
+    .hp-d:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(15,23,42,.12); }
+    .hp-d .ic { width: 62px; height: 62px; border-radius: 18px; display: flex; align-items: center; justify-content: center; font-size: 30px; margin: 0 auto 12px; color: #fff; }
+    .hp-d b { display: block; font-size: 17px; margin-bottom: 4px; }
+    .hp-d small { color: #64748b; line-height: 1.5; display: block; }
+
+    /* features */
+    .hp-feat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .hp-f { background: linear-gradient(160deg, #ffffff, #f0fdfa); border: 1px solid #ccfbf1; border-radius: 16px; padding: 22px; }
+    .hp-f .ic { font-size: 30px; }
+    .hp-f b { display: block; margin: 8px 0 4px; font-size: 17px; }
+    .hp-f p { margin: 0; color: #475569; font-size: 15px; line-height: 1.6; }
+
+    /* Shirpur showcase */
+    .hp-sh { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+    .hp-sc { background: #fff; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 26px rgba(15,23,42,.1); transition: transform .2s; }
+    .hp-sc:hover { transform: translateY(-4px); }
+    .hp-sc .im { position: relative; height: 230px; overflow: hidden; }
+    .hp-sc .im img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; display: block; }
+    .hp-sc:hover .im img { transform: scale(1.06); }
+    .hp-sc .im .lb { position: absolute; left: 0; bottom: 18px; background: #1d4ed8; color: #fff; font-weight: 800; padding: 8px 22px 8px 16px; border-radius: 0 30px 30px 0; font-size: 18px; }
+    .hp-sc ul { margin: 0; padding: 18px 22px 22px 40px; line-height: 1.9; color: #334155; }
+    .hp-sc li::marker { color: #f97316; }
+    .hp-about { display: grid; grid-template-columns: .9fr 1.1fr; gap: 36px; align-items: center; }
+    .hp-about img { width: 100%; }
+    .hp-about p { line-height: 1.85; color: #334155; font-size: 17px; }
+
+    /* footer */
+    .hp-foot { background: #0b1630; color: #cbd5e1; padding: 44px 0 18px; }
+    .hp-foot .cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 30px; }
+    .hp-foot h4 { color: #fff; margin: 0 0 12px; }
+    .hp-foot a { color: #cbd5e1; display: block; margin: 7px 0; }
+    .hp-foot a:hover { color: #5eead4; }
+    .hp-foot .cp { border-top: 1px solid #1e3a5f; margin-top: 28px; padding-top: 14px; font-size: 14px; text-align: center; color: #94a3b8; }
+
+    .hp-rv { opacity: 0; transform: translateY(26px); transition: all .7s ease; }
+    .hp-rv.in { opacity: 1; transform: none; }
+
+    @media (max-width: 960px) {
+        .hp-hero .hp-wrap, .hp-about { grid-template-columns: 1fr; }
+        .hp-hero h1 { font-size: 32px; }
+        .hp-stats .grid, .hp-steps, .hp-dept { grid-template-columns: repeat(2, 1fr); }
+        .hp-svc, .hp-feat { grid-template-columns: 1fr; }
+        .hp-sh { grid-template-columns: 1fr; }
+        .hp-foot .cols { grid-template-columns: 1fr; }
+        .hp-photo .tag { left: 10px; }
+    }
+    @media (max-width: 560px) { .hp-stats .grid, .hp-steps, .hp-dept { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hp">
+
+    {% for b in broadcasts %}
+    <div class="hp-alert {{ b[2] }}">🚨 {{ b[2] }} {{ t('h_alert_word') }}: {{ b[0] }} — {{ b[1] }}</div>
+    {% endfor %}
+
+    <div class="hp-emg">
+        {{ t('h_emg_label') }}
+        <a href="tel:112">📞 {{ t('h_e112') }}</a>
+        <a href="tel:100">👮 {{ t('h_e100') }}</a>
+        <a href="tel:101">🚒 {{ t('h_e101') }}</a>
+        <a href="tel:108">🚑 {{ t('h_e108') }}</a>
+        <a href="tel:1077">🌊 {{ t('h_e1077') }}</a>
+    </div>
+
+    <nav class="hp-nav">
+        <div class="hp-wrap">
+            <a href="#seva">{{ t('h_nav_services') }}</a>
+            <a href="#kase">{{ t('h_nav_how') }}</a>
+            <a href="#vibhag">{{ t('h_nav_depts') }}</a>
+            <a href="#vaishishtye">{{ t('h_nav_features') }}</a>
+            <a href="#shirpur">{{ t('h_nav_shirpur') }}</a>
+            {% if session.get('user_id') %}
+                <a href="/dashboard" class="hp-hot">📊 {{ t('h_nav_dash') }}</a>
+            {% else %}
+                <a href="/login">{{ t('nav_login') }}</a>
+                <a href="/register" class="hp-hot">{{ t('h_nav_register') }}</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- ================= HERO ================= -->
+    <header class="hp-hero">
+        <div class="hp-wrap">
+            <div>
+                <span class="hp-chip">🛡️ {{ t('h_chip') }}</span>
+                <h1>{{ t('h_h1_a') }} <span>{{ t('h_h1_b') }}</span> {{ t('h_h1_c') }}</h1>
+                <p>{{ t('h_hero_p1') }} <b>{{ t('h_hero_pb') }}</b> {{ t('h_hero_p2') }}</p>
+                <div class="hp-btns">
+                    <a href="/incident/new" class="hp-btn red">🚨 {{ t('h_btn_report') }}</a>
+                    <a href="/track" class="hp-btn light">🔎 {{ t('h_btn_track') }}</a>
+                    <a href="/volunteer" class="hp-btn ghost">🙋 {{ t('h_btn_vol') }}</a>
+                </div>
+            </div>
+            <div class="hp-photo">
+                <img src="{{ url_for('static', filename='images/shirpur-sign.jpg') }}" alt="{{ t('h_alt_sign') }}">
+                <div class="tag">❤️ {{ t('h_tag') }}</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= LIVE STATS ================= -->
+    <section class="hp-stats">
+        <div class="hp-wrap">
+            <div class="grid">
+                <div class="hp-stat"><b class="cnt" data-n="{{ stats.total }}">0</b><span>{{ t('h_st_total') }}</span></div>
+                <div class="hp-stat"><b class="cnt" data-n="{{ stats.resolved }}">0</b><span>{{ t('h_st_resolved') }}</span></div>
+                <div class="hp-stat"><b class="cnt" data-n="{{ stats.open }}">0</b><span>{{ t('h_st_open') }}</span></div>
+                <div class="hp-stat"><b class="cnt" data-n="{{ stats.volunteers }}">0</b><span>{{ t('h_st_vol') }}</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SERVICES ================= -->
+    <section id="seva">
+        <div class="hp-wrap">
+            <h2 class="hp-title hp-rv">{{ t('h_svc_title') }}</h2><div class="hp-bar"></div>
+            <p class="hp-sub hp-rv">{{ t('h_svc_sub') }}</p>
+            <div class="hp-svc">
+                <a class="hp-card hp-rv" href="/incident/new"><span class="go">›</span><div><b>{{ t('h_s1_t') }}</b><small>{{ t('h_s1_d') }}</small></div></a>
+                <a class="hp-card hp-rv" href="/track"><span class="go">›</span><div><b>{{ t('h_s2_t') }}</b><small>{{ t('h_s2_d') }}</small></div></a>
+                <a class="hp-card hp-rv" href="/volunteer"><span class="go">›</span><div><b>{{ t('h_s3_t') }}</b><small>{{ t('h_s3_d') }}</small></div></a>
+                <a class="hp-card hp-rv" href="/map"><span class="go">›</span><div><b>{{ t('h_s4_t') }}</b><small>{{ t('h_s4_d') }}</small></div></a>
+                <a class="hp-card hp-rv" href="/notifications/settings"><span class="go">›</span><div><b>{{ t('h_s5_t') }}</b><small>{{ t('h_s5_d') }}</small></div></a>
+                <a class="hp-card hp-rv" href="tel:112"><span class="go">›</span><div><b>{{ t('h_s6_t') }}</b><small>{{ t('h_s6_d') }}</small></div></a>
+                {% if is_female %}
+                <a class="hp-card women hp-rv" href="/women-safety"><span class="go">🛡</span><div><b>{{ t('h_s7_t') }}</b><small>{{ t('h_s7_d') }}</small></div></a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= HOW IT WORKS ================= -->
+    <section id="kase" class="hp-gray">
+        <div class="hp-wrap">
+            <h2 class="hp-title hp-rv">{{ t('h_how_title') }}</h2><div class="hp-bar"></div>
+            <p class="hp-sub hp-rv">{{ t('h_how_sub') }}</p>
+            <div class="hp-steps">
+                <div class="hp-step hp-rv"><div class="ic">📍</div><b>{{ t('h_how1_t') }}</b><p>{{ t('h_how1_p') }}</p></div>
+                <div class="hp-step hp-rv"><div class="ic">🧠</div><b>{{ t('h_how2_t') }}</b><p>{{ t('h_how2_p') }}</p></div>
+                <div class="hp-step hp-rv"><div class="ic">🚒</div><b>{{ t('h_how3_t') }}</b><p>{{ t('h_how3_p') }}</p></div>
+                <div class="hp-step hp-rv"><div class="ic">✅</div><b>{{ t('h_how4_t') }}</b><p>{{ t('h_how4_p') }}</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= DEPARTMENTS ================= -->
+    <section id="vibhag">
+        <div class="hp-wrap">
+            <h2 class="hp-title hp-rv">{{ t('h_dep_title') }}</h2><div class="hp-bar"></div>
+            <p class="hp-sub hp-rv">{{ t('h_dep_sub') }}</p>
+            <div class="hp-dept">
+                <div class="hp-d hp-rv"><div class="ic" style="background:#dc2626">🚒</div><b>{{ t('h_d1_n') }}</b><small>{{ t('h_d1_d') }}</small></div>
+                <div class="hp-d hp-rv"><div class="ic" style="background:#2563eb">👮</div><b>{{ t('h_d2_n') }}</b><small>{{ t('h_d2_d') }}</small></div>
+                <div class="hp-d hp-rv"><div class="ic" style="background:#16a34a">🏥</div><b>{{ t('h_d3_n') }}</b><small>{{ t('h_d3_d') }}</small></div>
+                <div class="hp-d hp-rv"><div class="ic" style="background:#166534">🌳</div><b>{{ t('h_d4_n') }}</b><small>{{ t('h_d4_d') }}</small></div>
+                <div class="hp-d hp-rv"><div class="ic" style="background:#64748b">🏙️</div><b>{{ t('h_d5_n') }}</b><small>{{ t('h_d5_d') }}</small></div>
+                <div class="hp-d hp-rv"><div class="ic" style="background:#ca8a04">⚡</div><b>{{ t('h_d6_n') }}</b><small>{{ t('h_d6_d') }}</small></div>
+                <div class="hp-d hp-rv"><div class="ic" style="background:#ea580c">🛟</div><b>{{ t('h_d7_n') }}</b><small>{{ t('h_d7_d') }}</small></div>
+                <div class="hp-d hp-rv"><div class="ic" style="background:#8b5cf6">🙋</div><b>{{ t('h_d8_n') }}</b><small>{{ t('h_d8_d') }}</small></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= FEATURES ================= -->
+    <section id="vaishishtye" class="hp-gray">
+        <div class="hp-wrap">
+            <h2 class="hp-title hp-rv">{{ t('h_feat_title') }}</h2><div class="hp-bar"></div>
+            <div class="hp-feat" style="margin-top:22px">
+                <div class="hp-f hp-rv"><div class="ic">🗺️</div><b>{{ t('h_f1_t') }}</b><p>{{ t('h_f1_p') }}</p></div>
+                <div class="hp-f hp-rv"><div class="ic">📢</div><b>{{ t('h_f2_t') }}</b><p>{{ t('h_f2_p') }}</p></div>
+                <div class="hp-f hp-rv"><div class="ic">⏱️</div><b>{{ t('h_f3_t') }}</b><p>{{ t('h_f3_p') }}</p></div>
+                <div class="hp-f hp-rv"><div class="ic">🧩</div><b>{{ t('h_f4_t') }}</b><p>{{ t('h_f4_p') }}</p></div>
+                <div class="hp-f hp-rv"><div class="ic">📸</div><b>{{ t('h_f5_t') }}</b><p>{{ t('h_f5_p') }}</p></div>
+                <div class="hp-f hp-rv"><div class="ic">📊</div><b>{{ t('h_f6_t') }}</b><p>{{ t('h_f6_p') }}</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= SHIRPUR ================= -->
+    <section id="shirpur">
+        <div class="hp-wrap">
+            <h2 class="hp-title hp-rv">{{ t('h_sh_title') }}</h2><div class="hp-bar"></div>
+            <div class="hp-about" style="margin-bottom:34px">
+                <img class="hp-rv" src="{{ url_for('static', filename='images/shirpur-map.png') }}" alt="{{ t('h_alt_city') }}">
+                <div class="hp-rv">
+                    <p>{{ t('h_sh_p1a') }} <b>{{ t('h_sh_p1b') }}</b> {{ t('h_sh_p1c') }}</p>
+                    <p>{{ t('h_sh_p2') }}</p>
+                </div>
+            </div>
+
+            <div class="hp-sh">
+                <div class="hp-sc hp-rv">
+                    <div class="im"><img src="{{ url_for('static', filename='images/education.webp') }}" alt="{{ t('h_edu') }}"><span class="lb">{{ t('h_edu') }}</span></div>
+                    <ul>{% for k in ['h_edu1','h_edu2','h_edu3','h_edu4','h_edu5','h_edu6','h_edu7'] %}<li>{{ t(k) }}</li>{% endfor %}</ul>
+                </div>
+                <div class="hp-sc hp-rv">
+                    <div class="im"><img src="{{ url_for('static', filename='images/health-care.webp') }}" alt="{{ t('h_health') }}"><span class="lb">{{ t('h_health') }}</span></div>
+                    <ul>{% for k in ['h_hl1','h_hl2','h_hl3','h_hl4','h_hl5'] %}<li>{{ t(k) }}</li>{% endfor %}</ul>
+                </div>
+                <div class="hp-sc hp-rv">
+                    <div class="im"><img src="{{ url_for('static', filename='images/industry.webp') }}" alt="{{ t('h_ind') }}"><span class="lb">{{ t('h_ind') }}</span></div>
+                    <ul>{% for k in ['h_in1','h_in2','h_in3','h_in4','h_in5','h_in6'] %}<li>{{ t(k) }}</li>{% endfor %}</ul>
+                </div>
+                <div class="hp-sc hp-rv">
+                    <div class="im"><img src="{{ url_for('static', filename='images/infrastructure.webp') }}" alt="{{ t('h_infra') }}"><span class="lb">{{ t('h_infra') }}</span></div>
+                    <ul>{% for k in ['h_if1','h_if2','h_if3','h_if4'] %}<li>{{ t(k) }}</li>{% endfor %}</ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= FOOTER ================= -->
+    <footer class="hp-foot">
+        <div class="hp-wrap">
+            <div class="cols">
+                <div>
+                    <h4>🛡️ {{ t('h_ft_about_t') }}</h4>
+                    <p style="line-height:1.7">{{ t('h_ft_about_p') }}</p>
+                </div>
+                <div>
+                    <h4>{{ t('h_ft_links') }}</h4>
+                    <a href="/incident/new">{{ t('h_btn_report') }}</a>
+                    <a href="/track">{{ t('h_btn_track') }}</a>
+                    <a href="/volunteer">{{ t('h_s3_t') }}</a>
+                    <a href="/map">{{ t('h_s4_t') }}</a>
+                </div>
+                <div>
+                    <h4>{{ t('h_ft_emg') }}</h4>
+                    <a href="tel:112">{{ t('h_f_112') }}</a>
+                    <a href="tel:100">{{ t('h_f_100') }}</a>
+                    <a href="tel:101">{{ t('h_f_101') }}</a>
+                    <a href="tel:108">{{ t('h_f_108') }}</a>
+                </div>
+            </div>
+            <div class="cp">{{ t('h_copy') }}</div>
+        </div>
+    </footer>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block scripts %}
+<script>
+// numbers count up
+function countUp(el) {
+    const end = parseInt(el.dataset.n || "0", 10);
+    if (!end) { el.textContent = "0"; return; }
+    const t0 = performance.now(), dur = 1400;
+    (function tick(t) {
+        const p = Math.min((t - t0) / dur, 1);
+        el.textContent = Math.round(end * (1 - Math.pow(1 - p, 3)));
+        if (p < 1) requestAnimationFrame(tick);
+    })(t0);
+}
+// fade-in on scroll
+const io = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add("in");
+    if (e.target.classList.contains("cnt")) countUp(e.target);
+    io.unobserve(e.target);
+}), { threshold: 0.15 });
+document.querySelectorAll(".hp-rv, .cnt").forEach(el => io.observe(el));
+
+// smooth scroll for the sub menu
+document.querySelectorAll('.hp-nav a[href^="#"]').forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    document.querySelector(a.getAttribute("href")).scrollIntoView({ behavior: "smooth" });
+}));
+</script>
+{% endblock %}

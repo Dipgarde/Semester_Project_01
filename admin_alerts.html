@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Broadcast Alerts - D-ICERS{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+    .ap-in { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .ap-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; margin-top: 14px; }
+    .ap-muted { color: #64748b; font-size: 13px; }
+    .ap-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 10px 0; }
+    .ap-row label { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+    #amap { height: 300px; border-radius: 10px; margin-top: 8px; }
+    .ap-ok { background: #dcfce7; padding: 10px 14px; border-radius: 8px; margin-top: 10px; }
+    .ap-err { background: #fee2e2; color: #991b1b; padding: 10px 14px; border-radius: 8px; margin-top: 10px; }
+    .ap-prev { background: #f1f5f9; padding: 12px 14px; border-radius: 8px; margin-top: 10px; }
+    .ap-mode { display: inline-block; padding: 3px 12px; border-radius: 12px; font-size: 13px; font-weight: 600; }
+    .ap-mode.dry { background: #fef3c7; color: #92400e; }
+    .ap-mode.live { background: #dcfce7; color: #166534; }
+    .ap-fail { color: #dc2626; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-title">ADMIN PANEL</div>
+        <a href="/admin#reports" class="admin-nav-item">📋 Manage Reports</a>
+        <a href="/admin#users" class="admin-nav-item">👥 Manage Users</a>
+        <a href="/admin#resources" class="admin-nav-item">🚑 Manage Resources</a>
+        <a href="/admin#shelters" class="admin-nav-item">🏠 Manage Shelters</a>
+        <a href="/admin#volunteers" class="admin-nav-item">🙋 Manage Volunteers</a>
+        <a href="/admin#settings" class="admin-nav-item">⚙️ System Settings</a>
+        <a href="/admin/alerts" class="admin-nav-item admin-nav-active">📢 Broadcast Alerts</a>
+        <a href="/dashboard" class="admin-nav-item">🛰️ Command Center</a>
+    </aside>
+
+    <main class="admin-main">
+        <div class="admin-header-row">
+            <h1>📢 Broadcast Alerts</h1>
+            <span id="mode" class="ap-mode dry">...</span>
+        </div>
+        <p class="ap-muted">Send an emergency alert (for example a cyclone warning) by SMS, WhatsApp, email and voice call to citizens and departments.</p>
+
+        <form id="af" class="ap-card" onsubmit="return false">
+            <div class="ap-row">
+                <input id="title" class="ap-in" maxlength="120" placeholder="Title (e.g. Cyclone warning)" style="flex:1; min-width:240px">
+                <select id="severity" class="admin-select">
+                    <option>Advisory</option><option selected>Warning</option><option>Emergency</option>
+                </select>
+            </div>
+            <textarea id="message" class="ap-in" rows="3" maxlength="600" style="width:100%"
+                      placeholder="Message. Keep it short and clear: what is happening, where, and what people should do."></textarea>
+
+            <div class="ap-row">
+                <b>Send to:</b>
+                <select id="audience" class="admin-select">
+                    <option value="all">Everyone (citizens + departments)</option>
+                    <option value="citizens">Citizens only</option>
+                    <option value="departments">All departments only</option>
+                    <option value="department">One department</option>
+                </select>
+                <select id="department" class="admin-select" style="display:none">
+                    {% for d in departments %}<option>{{ d }}</option>{% endfor %}
+                </select>
+            </div>
+
+            <div class="ap-row">
+                <b>Area:</b>
+                <label><input type="radio" name="area" value="district" checked> Entire district</label>
+                <label><input type="radio" name="area" value="radius"> Only citizens near a point</label>
+                <span id="radiusBox" style="display:none">
+                    Radius <input id="radius" class="ap-in" type="number" min="0.5" max="500" step="0.5" value="10" style="width:90px"> km
+                </span>
+            </div>
+            <div id="mapBox" style="display:none">
+                <div class="ap-muted">Click on the map to set the center. Citizens are matched using the home location they saved in their notification settings. Department officers always receive the alert.</div>
+                <div id="amap"></div>
+            </div>
+
+            <div class="ap-row">
+                <b>Channels:</b>
+                <label><input type="checkbox" class="ch" value="sms" checked> 💬 SMS</label>
+                <label><input type="checkbox" class="ch" value="whatsapp" checked> 🟢 WhatsApp</label>
+                <label><input type="checkbox" class="ch" value="email" checked> ✉️ Email</label>
+                <label><input type="checkbox" class="ch" value="call"> 📞 Voice call</label>
+            </div>
+            <div class="ap-row">
+                <input id="audio" class="ap-in" placeholder="Recorded audio link for the call (optional, public .mp3 / .wav URL)" style="flex:1; min-width:260px">
+            </div>
+            <p class="ap-muted" style="margin:0">If no audio link is given, the call reads the message aloud (Hindi / English voice).</p>
+
+            <div class="ap-row">
+                <button type="button" class="qa-btn qa-blue" onclick="preview()">👁 Preview reach</button>
+            </div>
+            <div id="prev"></div>
+            <div id="msg"></div>
+        </form>
+
+        <div class="ap-card">
+            <h3 style="margin-top:0">Sent alerts</h3>
+            <table class="dash-table admin-table">
+                <thead><tr><th>Time</th><th>Alert</th><th>To</th><th>Channels</th><th>People</th><th>Delivered</th><th>Failed</th><th>Status</th></tr></thead>
+                <tbody id="hist"></tbody>
+            </table>
+        </div>
+
+        <div class="ap-card">
+            <div class="ap-row" style="justify-content:space-between">
+                <h3 style="margin:0">Delivery log (last 100 messages)</h3>
+                <select id="lf" class="admin-select">
+                    <option value="">All</option><option value="failed">Failed</option>
+                    <option value="sent">Sent</option><option value="logged">Logged (dry mode)</option>
+                </select>
+            </div>
+            <table class="dash-table admin-table">
+                <thead><tr><th>Time</th><th>Channel</th><th>Recipient</th><th>Type</th><th>Status</th><th>Error</th></tr></thead>
+                <tbody id="logb"></tbody>
+            </table>
+        </div>
+    </main>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CH = { sms: "💬 SMS", whatsapp: "🟢 WhatsApp", email: "✉️ Email", call: "📞 Calls" };
+
+// ---------- Area (center + radius) ----------
+const map = L.map("amap").setView([22.5, 79.0], 5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
+let center = null, marker = null, circle = null;
+
+function drawCircle() {
+    if (circle) { map.removeLayer(circle); circle = null; }
+    if (center) circle = L.circle(center, { radius: (parseFloat($("radius").value) || 0) * 1000, color: "#dc2626" }).addTo(map);
+}
+function setCenter(lat, lng) {
+    center = [lat, lng];
+    if (!marker) marker = L.marker(center).addTo(map); else marker.setLatLng(center);
+    drawCircle();
+    resetPreview();
+}
+map.on("click", e => { if (areaMode() === "radius") setCenter(e.latlng.lat, e.latlng.lng); });
+const areaMode = () => document.querySelector('input[name="area"]:checked').value;
+
+document.querySelectorAll('input[name="area"]').forEach(r => r.addEventListener("change", () => {
+    const rad = areaMode() === "radius";
+    $("radiusBox").style.display = rad ? "inline" : "none";
+    $("mapBox").style.display = rad ? "block" : "none";
+    if (rad) setTimeout(() => map.invalidateSize(), 50);
+    resetPreview();
+}));
+$("radius").addEventListener("input", () => { drawCircle(); resetPreview(); });
+$("audience").addEventListener("change", () => {
+    $("department").style.display = $("audience").value === "department" ? "inline-block" : "none";
+    resetPreview();
+});
+
+// ---------- Form + two-step send (preview, then confirm) ----------
+function formData() {
+    const fd = new FormData();
+    fd.append("title", $("title").value);
+    fd.append("message", $("message").value);
+    fd.append("severity", $("severity").value);
+    fd.append("audience", $("audience").value);
+    fd.append("department", $("department").value);
+    fd.append("audio_url", $("audio").value);
+    document.querySelectorAll(".ch:checked").forEach(c => fd.append("channels", c.value));
+    fd.append("area", areaMode());
+    if (areaMode() === "radius" && center) {
+        fd.append("lat", center[0]); fd.append("lng", center[1]); fd.append("radius_km", $("radius").value);
+    }
+    return fd;
+}
+function resetPreview() { $("prev").innerHTML = ""; }
+$("af").addEventListener("input", resetPreview);
+
+async function preview() {
+    $("msg").innerHTML = ""; resetPreview();
+    const r = await fetch("/admin/alerts/preview", { method: "POST", body: formData() });
+    if (!r.ok) { $("msg").innerHTML = `<div class="ap-err">⚠️ ${esc(await r.text())}</div>`; return; }
+    const d = await r.json();
+    const lines = Object.entries(d.reach).map(([c, n]) => `${CH[c]}: <b>${n}</b>`).join(" &nbsp;·&nbsp; ");
+    $("prev").innerHTML = `<div class="ap-prev">
+        This alert will reach <b>${d.people}</b> people.<br>${lines}
+        ${d.skipped ? `<br><span class="ap-muted">${d.skipped} citizens were skipped because they have no home location saved.</span>` : ""}
+        <div style="margin-top:10px"><button type="button" class="qa-btn qa-red" onclick="sendAlert()">✅ Confirm &amp; send now</button></div></div>`;
+}
+
+async function sendAlert() {
+    $("prev").innerHTML = "Sending...";
+    const r = await fetch("/admin/alerts/send", { method: "POST", body: formData() });
+    if (!r.ok) { $("prev").innerHTML = ""; $("msg").innerHTML = `<div class="ap-err">⚠️ ${esc(await r.text())}</div>`; return; }
+    const d = await r.json();
+    $("prev").innerHTML = "";
+    $("msg").innerHTML = `<div class="ap-ok">✅ Alert queued: ${d.messages} messages for ${d.people} people.
+        ${d.mode === "dry" ? "(Test mode: messages are only recorded in the log, nothing is really sent.)" : "Sending has started, watch the progress below."}</div>`;
+    load();
+}
+
+// ---------- History + delivery log ----------
+let log = [];
+function renderLog() {
+    const f = $("lf").value;
+    $("logb").innerHTML = log.filter(l => !f || l.status === f).map(l => `<tr>
+        <td>${esc(l.time)}</td><td>${esc(CH[l.channel] || l.channel)}</td><td>${esc(l.to)}</td><td>${esc(l.kind)}</td>
+        <td><span class="status status-${l.status === "failed" ? "active" : "resolved"}">${esc(l.status)}</span></td>
+        <td class="${l.error ? "ap-fail" : ""}">${esc(l.error)}</td></tr>`).join("") || '<tr><td colspan="6">No messages yet.</td></tr>';
+}
+$("lf").onchange = renderLog;
+
+async function load() {
+    const r = await fetch("/admin/api/alerts");
+    if (!r.ok) return;
+    const d = await r.json();
+    $("mode").className = "ap-mode " + d.mode;
+    $("mode").textContent = d.mode === "live" ? "LIVE: messages are really sent" : "DRY MODE: messages are only logged";
+    $("hist").innerHTML = d.alerts.map(a => `<tr>
+        <td>${esc(a.created)}</td>
+        <td><b>${esc(a.title)}</b><br><small>${esc(a.severity)}</small></td>
+        <td>${esc(a.audience === "department" ? a.department : a.audience)}${a.radius_km ? "<br><small>within " + a.radius_km + " km</small>" : ""}</td>
+        <td>${esc(a.channels)}</td><td>${a.targets}</td><td>${a.sent}</td>
+        <td class="${a.failed ? "ap-fail" : ""}">${a.failed}</td>
+        <td><span class="status status-${a.status === "done" ? "resolved" : "active"}">${esc(a.status)}</span></td></tr>`).join("")
+        || '<tr><td colspan="8">No alerts sent yet.</td></tr>';
+    log = d.log;
+    renderLog();
+}
+load();
+setInterval(load, 5000);
+</script>
+{% endblock %}

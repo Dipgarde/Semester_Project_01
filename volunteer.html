@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Volunteer - D-ICERS{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>🙋 Volunteer Registration</h1>
+    <p>Choose the department you want to help. Only that department's officers will see your details.</p>
+
+    {% if done %}
+    <p style="background:#dcfce7; padding:10px 14px; border-radius:8px">✅ Registration submitted. The department will review it soon.</p>
+    {% endif %}
+
+    <form method="POST" class="report-form">
+        <select name="department" class="admin-select" required>
+            <option value="" disabled selected>Department you want to volunteer for</option>
+            {% for d in departments %}<option>{{ d }}</option>{% endfor %}
+        </select>
+        <input type="text" name="area" placeholder="Your area / locality (e.g. Ward 5, Shivaji Nagar)" maxlength="100" required>
+        <input type="text" name="phone" placeholder="Mobile number (10 digits)" pattern="[0-9]{10}" maxlength="10" required>
+        <input type="text" name="skills" placeholder="Skills (first aid, driving, swimming, rescue, etc.)" required>
+        <select name="availability" class="admin-select" required>
+            <option value="" disabled selected>Availability</option>
+            {% for a in availability %}<option>{{ a }}</option>{% endfor %}
+        </select>
+        <input type="text" name="message" placeholder="Anything else you want to tell the department (optional)">
+        <button type="submit">Submit Registration</button>
+    </form>
+
+    <h2 style="margin-top:28px">My Registrations</h2>
+    <ul class="report-list">
+        {% for v in mine %}
+        <li>
+            <div>
+                <b>{{ v[1] }}</b><br>
+                <small>{{ v[2] }} • {{ v[3] }} • {{ v[5].strftime('%d %b %Y') }}</small>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center">
+                <span class="status status-{{ 'resolved' if v[4]=='Approved' else 'active' }}">{{ v[4] }}</span>
+                <form method="POST" action="/volunteer/{{ v[0] }}/withdraw" onsubmit="return confirm('Withdraw this registration?')">
+                    <button type="submit" class="mini-btn">Withdraw</button>
+                </form>
+            </div>
+        </li>
+        {% else %}<li>No registrations yet.</li>{% endfor %}
+    </ul>
+    <p><small>Registering again for the same department updates your details and sends it for review again.</small></p>
+</div>
+{% endblock %}

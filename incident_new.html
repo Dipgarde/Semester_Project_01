@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Report an Incident - D-ICERS{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+    #pmap { height: 280px; border-radius: 10px; margin: 6px 0; }
+    #preview { max-width: 100%; max-height: 220px; border-radius: 8px; display: none; }
+    .rep-error { background: #fee2e2; color: #991b1b; padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>Report an Incident</h1>
+    <p>Just tell us what happened. Your live location is sent to the right department automatically.</p>
+
+    {% if error %}<div class="rep-error">⚠️ {{ error }}</div>{% endif %}
+
+    <form method="POST" enctype="multipart/form-data" class="report-form" id="repForm">
+        <select name="category" class="admin-select">
+            <option value="">Auto-detect from description</option>
+            {% for key, c in categories.items() %}
+            <option value="{{ key }}">{{ c.label }}</option>
+            {% endfor %}
+        </select>
+        <input type="text" name="description" placeholder="Describe what happened (English / मराठी)" required>
+
+        <label>📸 Photo of the incident (optional, JPG/PNG/WEBP, max 5 MB)</label>
+        <input type="file" name="photo" id="photo" accept="image/*">
+        <img id="preview" alt="Photo preview">
+
+        <label>📍 Incident location</label>
+        <button type="button" id="gpsBtn">📍 Use my current location</button>
+        <small id="gpsMsg" style="color:#64748b">Getting your location... (or tap on the map to set it)</small>
+        <div id="pmap"></div>
+        <input type="hidden" name="lat" id="lat">
+        <input type="hidden" name="lng" id="lng">
+        <input type="text" name="landmark" id="landmark" placeholder="Landmark / address (auto-filled from your location, you can edit)">
+
+        <label><input type="checkbox" name="injured"> People are injured or trapped</label>
+        <label><input type="checkbox" name="sensitive"> Near a school / hospital / crowded place</label>
+        <button type="submit" id="submitBtn" disabled>Submit Report</button>
+    </form>
+    <p style="margin-top:16px"><a href="/track">Track a report</a> · <a href="/my-reports">My reports</a></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+
+// Generic start view (no fixed city). It jumps to the citizen's real location.
+const map = L.map("pmap").setView([22.5, 79.0], 5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
+
+let marker = null;
+let landmarkEdited = false;
+$("landmark").addEventListener("input", () => { landmarkEdited = true; });
+
+// Fill the landmark box with the real address of the pinned location
+function reverseGeocode(lat, lng) {
+    clearTimeout(window._geoT);
+    window._geoT = setTimeout(async () => {
+        if (landmarkEdited) return;
+        try {
+            const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${lat}&lon=${lng}`,
+                { headers: { "Accept-Language": "en" } });
+            if (!r.ok) return;
+            const d = await r.json();
+            if (d.display_name && !landmarkEdited) {
+                $("landmark").value = d.display_name.split(", ").slice(0, 4).join(", ");
+            }
+        } catch (e) { /* offline or blocked: the coordinates are still saved */ }
+    }, 600);
+}
+
+function setPoint(lat, lng, zoom) {
+    if (!marker) {
+        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        marker.on("dragend", () => { const p = marker.getLatLng(); setPoint(p.lat, p.lng); });
+    } else {
+        marker.setLatLng([lat, lng]);
+    }
+    $("lat").value = lat;
+    $("lng").value = lng;
+    $("gpsMsg").textContent = "✅ Location set (" + lat.toFixed(5) + ", " + lng.toFixed(5) + "). Drag the pin to adjust.";
+    $("submitBtn").disabled = false;
+    if (zoom) map.setView([lat, lng], zoom);
+    reverseGeocode(lat, lng);
+}
+
+map.on("click", e => setPoint(e.latlng.lat, e.latlng.lng));
+
+function useGps() {
+    if (!navigator.geolocation) {
+        $("gpsMsg").textContent = "GPS not supported. Tap on the map to set the location.";
+        return;
+    }
+    $("gpsMsg").textContent = "Getting your location...";
+    navigator.geolocation.getCurrentPosition(
+        pos => setPoint(pos.coords.latitude, pos.coords.longitude, 17),
+        () => { $("gpsMsg").textContent = "❌ Location blocked or unavailable. Tap on the map to set the location."; },
+        { enableHighAccuracy: true, timeout: 10000 }
+    );
+}
+$("gpsBtn").addEventListener("click", useGps);
+useGps();
+
+$("photo").addEventListener("change", function () {
+    const f = this.files[0];
+    if (!f) { $("preview").style.display = "none"; return; }
+    if (f.size > 5 * 1024 * 1024) {
+        alert("Photo is too large (max 5 MB).");
+        this.value = ""; $("preview").style.display = "none"; return;
+    }
+    $("preview").src = URL.createObjectURL(f);
+    $("preview").style.display = "block";
+});
+
+$("repForm").addEventListener("submit", e => {
+    if (!$("lat").value || !$("lng").value) {
+        e.preventDefault();
+        alert("Please set the incident location first.");
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,643 @@
+{% extends "base.html" %}
+{% block title %}{{ dept }} Dashboard - D-ICERS{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+    .dd-wrap { padding: 0 30px 30px; }
+    .dd-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 1300px) { .dd-grid { grid-template-columns: 1fr; } }
+    #dmap { height: 520px; border-radius: 10px; }
+    .dd-list { max-height: 640px; overflow-y: auto; }
+    .dd-filters { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; }
+    .dd-banner { display: none; background: #dc2626; color: #fff; padding: 10px 16px; border-radius: 8px; margin: 0 30px 14px; font-weight: 600; }
+    .dd-row { cursor: pointer; }
+    .dd-row:hover { background: #f1f5f9; }
+    .dd-sla-bad { color: #dc2626; font-weight: 700; }
+    .dd-legend span { margin-right: 14px; font-size: 13px; }
+    .dd-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; }
+    .dd-act { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+    .dd-pb summary { cursor: pointer; font-size: 12px; color: #2563eb; margin-top: 4px; }
+    .dd-pb ol { margin: 6px 0 0 18px; padding: 0; font-size: 12px; }
+
+    .fc-pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45);
+              display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .fc-label { background: rgba(255,255,255,.92); border: none; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+                font-size: 11px; font-weight: 600; padding: 1px 6px; }
+    .map-lowzoom .fc-label { display: none; }
+
+    .rs-dept { font-weight: 700; margin: 12px 0 6px; }
+    .rs-cards { display: flex; flex-wrap: wrap; gap: 10px; }
+    .rs-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; min-width: 140px; cursor: pointer; background: #fff; }
+    .rs-card:hover { border-color: #93c5fd; }
+    .rs-card.active { outline: 2px solid #2563eb; }
+    .rs-top { font-size: 12px; color: #475569; }
+    .rs-num { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .rs-bar { height: 6px; border-radius: 4px; background: #e2e8f0; margin-top: 6px; overflow: hidden; }
+    .rs-fill { height: 100%; }
+    .rs-detail { margin-top: 14px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; background: #f8fafc; }
+    .rs-detail h3 { margin: 0 0 6px; }
+    .rs-stats { display: flex; gap: 22px; margin: 8px 0; flex-wrap: wrap; }
+    .rs-stats b { font-size: 20px; display: block; }
+    .rs-edit { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+    .rs-edit input { width: 90px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    .rs-edit input.rs-note { width: 240px; }
+
+    .fm-item { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e2e8f0; }
+    .fm-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+    .fm-form input, .fm-form select { padding: 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    #facAdd { margin-top: 12px; border: 1px dashed #93c5fd; border-radius: 10px; padding: 10px 12px; }
+    #facAdd summary { cursor: pointer; font-weight: 600; }
+
+    /* Women Cyber Cell button (Police + Admin only) */
+    .wc-btn { position: relative; background: #b0124a !important; color: #fff !important; }
+    .wc-badge { display: none; background: #fff; color: #b0124a; border-radius: 10px; padding: 0 8px;
+                margin-left: 6px; font-weight: 700; font-size: 13px; }
+    .wc-btn.has-new { animation: wcPulse 1.6s infinite; }
+    @keyframes wcPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(176,18,74,.6); } 50% { box-shadow: 0 0 0 8px rgba(176,18,74,0); } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash-header">
+    <div class="dash-title-row">
+        <div><h1>{{ '🚒' if dept == 'Fire' else '🏢' }} {{ dept }} Command Dashboard</h1>
+        <p>Live requests, facilities, resources, playbooks and field-team actions.</p></div>
+        <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap">
+            {% if session.get('role') == 'admin' %}
+            <select class="admin-select" onchange="location.href='/department?dept=' + encodeURIComponent(this.value)">
+                <option value="">All Departments</option>
+                {% for d in departments %}<option {{ 'selected' if d == selected }}>{{ d }}</option>{% endfor %}
+            </select>
+            {% endif %}
+            {% if is_police %}
+            <a href="/department/women-cell" class="qa-btn wc-btn" id="wcBtn">🛡️ Women Cyber Cell <span class="wc-badge" id="wcBadge">0</span></a>
+            {% endif %}
+            <a href="/department/volunteers{{ '?dept=' ~ selected if selected else '' }}" class="qa-btn qa-purple">🙋 Volunteers</a>
+            <div class="live-indicator">🟢 LIVE</div>
+        </div>
+    </div>
+</div>
+
+<div class="dd-banner" id="banner"></div>
+
+<div class="dash-stats-grid">
+    <div class="dash-stat-card stat-red"><div class="dash-stat-value" id="sNew">0</div><div class="dash-stat-label">New Requests</div></div>
+    <div class="dash-stat-card stat-orange"><div class="dash-stat-value" id="sActive">0</div><div class="dash-stat-label">Active</div></div>
+    <div class="dash-stat-card stat-green"><div class="dash-stat-value" id="sResolved">0</div><div class="dash-stat-label">Resolved</div></div>
+    <div class="dash-stat-card stat-red"><div class="dash-stat-value" id="sBreached">0</div><div class="dash-stat-label">SLA Breached</div></div>
+    <div class="dash-stat-card stat-blue"><div class="dash-stat-value" id="sAvg">-</div><div class="dash-stat-label">Avg Resolution</div></div>
+</div>
+
+<div class="dd-wrap">
+    <div class="dd-grid">
+        <div>
+            <div class="dash-section">
+                <h2>🗺️ Live Incident &amp; Facility Map</h2>
+                <div class="dd-legend">
+                    <span><i class="dd-dot" style="background:#dc2626"></i>Critical</span>
+                    <span><i class="dd-dot" style="background:#f97316"></i>High</span>
+                    <span><i class="dd-dot" style="background:#eab308"></i>Medium</span>
+                    <span><i class="dd-dot" style="background:#22c55e"></i>Low</span>
+                    <span><i class="dd-dot" style="background:#9ca3af"></i>Resolved</span>
+                    <span>Pins with icons = {{ 'your' if selected else 'all' }} facilities</span>
+                </div>
+                <div id="dmap"></div>
+            </div>
+
+            <div class="dash-section" style="margin-top:20px">
+                <h2>🏢 {{ 'My Facilities (Stations / Shelters)' if selected else 'All Facilities' }}</h2>
+                <div id="facList"></div>
+                {% if selected %}
+                <details id="facAdd">
+                    <summary>➕ Add a facility</summary>
+                    <p style="margin:8px 0 0; font-size:13px; color:#64748b">Click on the map to place the pin (or use your current location), then fill the details.</p>
+                    <div class="fm-form">
+                        <input id="facName" type="text" maxlength="100" placeholder="Name (e.g. Main Fire Station)" style="min-width:240px">
+                        <select id="facType"></select>
+                        <input id="facPhone" type="text" maxlength="20" placeholder="Phone">
+                        <input id="facCap" type="number" min="0" placeholder="Capacity (optional)" style="width:150px">
+                        <input id="facNote" type="text" maxlength="200" placeholder="Note (optional)" style="min-width:200px">
+                    </div>
+                    <div class="fm-form">
+                        <button type="button" class="mini-btn" onclick="facGps()">📍 Use my current location</button>
+                        <small id="facLoc" style="color:#64748b">No location selected</small>
+                        <button type="button" class="mini-btn" onclick="facSave()">Save facility</button>
+                    </div>
+                </details>
+                {% elif session.get('role') == 'admin' %}
+                <p style="font-size:13px; color:#64748b; margin-top:10px">Select a department from the top-right dropdown to add its facilities.</p>
+                {% endif %}
+            </div>
+
+            <div class="dash-section" style="margin-top:20px">
+                <h2>📦 Resources &amp; Availability</h2>
+                <p style="margin:0 0 8px; font-size:13px; color:#64748b">Click a card for full details and to update numbers.</p>
+                <div id="resCards"></div>
+                <div id="resDetail" class="rs-detail" style="display:none"></div>
+            </div>
+        </div>
+
+        <div class="dash-section">
+            <h2>📋 Requests</h2>
+            <div class="dd-filters">
+                <select id="fStatus" class="admin-select">
+                    <option value="open">Open</option><option value="all">All</option><option value="new">New</option>
+                    <option value="active">Active</option><option value="resolved">Resolved</option>
+                    <option value="breached">SLA Breached</option>
+                </select>
+                <select id="fPrio" class="admin-select">
+                    <option value="">All Priority</option><option>Critical</option><option>High</option>
+                    <option>Medium</option><option>Low</option>
+                </select>
+            </div>
+            <div class="dd-list">
+                <table class="dash-table">
+                    <thead><tr><th>Ticket</th><th>Incident</th><th>Priority</th><th>Status</th><th>SLA</th><th>Action</th></tr></thead>
+                    <tbody id="tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const TEAMS = {{ teams | tojson }};
+const DEFAULT_TEAMS = {{ default_teams | tojson }};
+const DEPARTMENTS = {{ departments | tojson }};
+const DEPT_STYLE = {{ dept_style | tojson }};
+const FTYPES = {{ ftypes | tojson }};
+const SELECTED = {{ selected | tojson }};
+const IS_POLICE = {{ 'true' if is_police else 'false' }};
+const $ = id => document.getElementById(id);
+
+const NEXT = {
+    "Pending": ["Accepted", "✅ Accept"],
+    "Accepted": ["Team Assigned", "👥 Assign Team"],
+    "Team Assigned": ["Dispatched", "🚀 Dispatch"],
+    "Dispatched": ["On Site", "📍 Reached Site"],
+    "On Site": ["Resolved", "✔ Resolve"]
+};
+const COLORS = { Critical: "#dc2626", High: "#f97316", Medium: "#eab308", Low: "#22c55e" };
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = m => m >= 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m + "m";
+
+// ---------- Map ----------
+// Generic start view (no fixed city). It zooms to the real incidents / facilities once they load.
+const map = L.map("dmap").setView([22.5, 79.0], 5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
+const facLayer = L.layerGroup().addTo(map);
+
+function updateZoomClass() { map.getContainer().classList.toggle("map-lowzoom", map.getZoom() < 14); }
+map.on("zoomend", updateZoomClass);
+updateZoomClass();
+
+let tasks = [], markers = {}, line = null, first = true, known = null;
+let openId = null, rendering = false;
+const picked = {}, pickedOut = {}, openPb = new Set();
+
+map.on("popupopen", e => { if (!rendering && e.popup._source) openId = e.popup._source.options.tid; });
+map.on("popupclose", () => { if (!rendering) openId = null; });
+
+function showLine(t) {
+    if (line) { map.removeLayer(line); line = null; }
+    if (t.station && t.lat != null) {
+        line = L.polyline([[t.lat, t.lng], [t.station.lat, t.station.lng]],
+            { color: "#3b82f6", dashArray: "6 8", weight: 3 }).addTo(map);
+    }
+}
+
+// Photos uploaded by citizens (evidence), clickable for full size
+const photosHtml = (t, size) => (t.photos || []).map(u =>
+    `<a href="${esc(u)}" target="_blank"><img src="${esc(u)}" style="width:${size}px;height:${size}px;object-fit:cover;border-radius:6px;margin:2px"></a>`
+).join("");
+
+function popupHtml(t) {
+    const nav = t.lat != null
+        ? `<br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lng}">🧭 Navigate</a>` : "";
+    const st = t.station ? `<br>🏢 Nearest: ${esc(t.station.name)} (${t.station.km} km)${t.station.phone ? " · 📞 " + esc(t.station.phone) : ""}` : "";
+    const ph = (t.photos || []).length ? `<br>${photosHtml(t, 90)}` : "";
+    return `<b>${esc(t.ticket)}</b><br>${esc(t.category)} · ${esc(t.priority)}<br>${esc(t.description)}
+            <br>📍 ${esc(t.location)}${st}${t.team ? "<br>👥 " + esc(t.team) : ""}${ph}${nav}`;
+}
+
+// ---------- Facilities (stations / shelters) ----------
+let facilities = [];
+
+function pinIcon(dept) {
+    const st = DEPT_STYLE[dept] || { icon: "🏢", color: "#475569" };
+    return L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15],
+        html: `<div class="fc-pin" style="background:${st.color}">${st.icon}</div>` });
+}
+
+function facPopup(f) {
+    const del = SELECTED ? `<br><a href="#" onclick="facDelete(${f.id}); return false;" style="color:#dc2626">🗑 Delete</a>` : "";
+    return `<b>${esc(f.name)}</b><br>${esc(f.type)} · ${esc(f.department)}
+        ${f.phone ? `<br>📞 <a href="tel:${esc(f.phone)}">${esc(f.phone)}</a>` : ""}
+        ${f.capacity != null ? `<br>👥 Capacity: ${f.capacity}` : ""}
+        ${f.note ? `<br>📝 ${esc(f.note)}` : ""}
+        <br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}">🧭 Navigate</a>${del}`;
+}
+
+function renderFacilities() {
+    facLayer.clearLayers();
+    facilities.forEach(f => {
+        L.marker([f.lat, f.lng], { icon: pinIcon(f.department) }).addTo(facLayer)
+            .bindPopup(facPopup(f))
+            .bindTooltip(f.name, { permanent: true, direction: "bottom", offset: [0, 12], className: "fc-label" });
+    });
+    $("facList").innerHTML = facilities.map(f => `
+        <div class="fm-item">
+            <div>${(DEPT_STYLE[f.department] || {}).icon || "🏢"} <b>${esc(f.name)}</b>
+                <small>· ${esc(f.type)}${SELECTED ? "" : " · " + esc(f.department)}${f.phone ? " · 📞 " + esc(f.phone) : ""}${f.capacity != null ? " · 👥 " + f.capacity : ""}</small></div>
+            <div style="display:flex; gap:6px">
+                <button class="mini-btn" onclick="facShow(${f.id})">📍 Show</button>
+                ${SELECTED ? `<button class="mini-btn" onclick="facDelete(${f.id})">🗑 Delete</button>` : ""}
+            </div>
+        </div>`).join("") || '<p style="color:#64748b">No facilities added yet.</p>';
+}
+
+function facShow(id) {
+    const f = facilities.find(x => x.id === id);
+    if (f) map.flyTo([f.lat, f.lng], 16);
+}
+
+async function loadFacilities() {
+    const res = await fetch("/api/facilities" + (SELECTED ? "?dept=" + encodeURIComponent(SELECTED) : ""));
+    if (!res.ok) return;
+    facilities = (await res.json()).facilities;
+    renderFacilities();
+    // No incidents yet: zoom the map to the facilities instead
+    if (first && !Object.keys(markers).length && facilities.length) {
+        map.fitBounds(L.latLngBounds(facilities.map(f => [f.lat, f.lng])).pad(0.3), { maxZoom: 15 });
+    }
+}
+
+async function facDelete(id) {
+    if (!confirm("Delete this facility?")) return;
+    const r = await fetch(`/department/facility/${id}/delete`, { method: "POST" });
+    if (!r.ok) { alert(await r.text()); return; }
+    loadFacilities();
+}
+
+// Add-facility form (only when a department is selected)
+let tempMarker = null, tempLat = null, tempLng = null;
+
+function setTemp(lat, lng) {
+    tempLat = lat; tempLng = lng;
+    if (!tempMarker) {
+        tempMarker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        tempMarker.on("dragend", () => { const p = tempMarker.getLatLng(); setTemp(p.lat, p.lng); });
+    } else {
+        tempMarker.setLatLng([lat, lng]);
+    }
+    $("facLoc").textContent = "📍 " + lat.toFixed(5) + ", " + lng.toFixed(5) + " (drag the pin to adjust)";
+}
+
+if (SELECTED && $("facAdd")) {
+    $("facType").innerHTML = (FTYPES[SELECTED] || []).map(t => `<option>${esc(t)}</option>`).join("");
+    map.on("click", e => { if ($("facAdd").open) setTemp(e.latlng.lat, e.latlng.lng); });
+}
+
+function facGps() {
+    if (!navigator.geolocation) { alert("GPS not supported in this browser."); return; }
+    navigator.geolocation.getCurrentPosition(
+        pos => { setTemp(pos.coords.latitude, pos.coords.longitude); map.setView([pos.coords.latitude, pos.coords.longitude], 16); },
+        () => alert("Location blocked. Click on the map to place the pin instead."),
+        { enableHighAccuracy: true, timeout: 10000 });
+}
+
+async function facSave() {
+    if (tempLat === null) { alert("Click on the map to place the facility first."); return; }
+    const fd = new FormData();
+    fd.append("department", SELECTED);
+    fd.append("name", $("facName").value);
+    fd.append("ftype", $("facType").value);
+    fd.append("phone", $("facPhone").value);
+    fd.append("capacity", $("facCap").value);
+    fd.append("note", $("facNote").value);
+    fd.append("lat", tempLat);
+    fd.append("lng", tempLng);
+    const r = await fetch("/department/facility/add", { method: "POST", body: fd });
+    if (!r.ok) { alert(await r.text()); return; }
+    ["facName", "facPhone", "facCap", "facNote"].forEach(id => $(id).value = "");
+    if (tempMarker) { map.removeLayer(tempMarker); tempMarker = null; tempLat = tempLng = null; }
+    $("facLoc").textContent = "✅ Saved. Add another or close this section.";
+    loadFacilities();
+}
+
+// ---------- Requests table ----------
+function visible(t) {
+    const p = $("fPrio").value, s = $("fStatus").value;
+    if (p && t.priority !== p) return false;
+    if (s === "open") return t.status !== "Resolved";
+    if (s === "new") return t.status === "Pending";
+    if (s === "active") return t.status !== "Pending" && t.status !== "Resolved";
+    if (s === "resolved") return t.status === "Resolved";
+    if (s === "breached") return t.breached;
+    return true;
+}
+
+function slaText(t) {
+    if (t.sla_left === null) return "—";
+    const m = Math.round(t.sla_left);
+    return m >= 0 ? "⏱ " + fmt(m) + " left" : `<span class="dd-sla-bad">🔴 ${fmt(-m)} overdue</span>`;
+}
+
+function togglePb(id, isOpen) { isOpen ? openPb.add(id) : openPb.delete(id); }
+
+function playbookHtml(t) {
+    if (t.status === "Resolved") return "";
+    return `<details class="dd-pb" ${openPb.has(t.id) ? "open" : ""} ontoggle="togglePb(${t.id}, this.open)">
+        <summary>📖 Playbook</summary>
+        <ol>${t.checklist.map(s => `<li>${esc(s)}</li>`).join("")}</ol></details>`;
+}
+
+function actionHtml(t) {
+    if (t.status === "Resolved") {
+        return `✅ Done${t.outcome ? "<br><small>" + esc(t.outcome) + "</small>" : ""}`;
+    }
+    const n = NEXT[t.status];
+    let h = "";
+    if (t.status === "Accepted") {
+        const list = TEAMS[t.department] || DEFAULT_TEAMS;
+        h += `<select id="team${t.id}" class="admin-select" onchange="picked[${t.id}]=this.value">
+              <option value="">Select team</option>` +
+             list.map(x => `<option ${picked[t.id] === x ? "selected" : ""}>${esc(x)}</option>`).join("") + "</select>";
+    }
+    if (t.status === "On Site") {
+        h += `<select id="out${t.id}" class="admin-select" onchange="pickedOut[${t.id}]=this.value">
+              <option value="">Select outcome</option>` +
+             t.outcomes.map(x => `<option ${pickedOut[t.id] === x ? "selected" : ""}>${esc(x)}</option>`).join("") + "</select>";
+    }
+    if (t.status !== "Pending") {
+        h += `<select class="admin-select" onchange="backup(${t.id}, this)">
+              <option value="">🆘 Request backup</option>` +
+             DEPARTMENTS.filter(d => d !== t.department).map(d => `<option>${esc(d)}</option>`).join("") + "</select>";
+    }
+    return `<div class="dd-act">${h}<button class="mini-btn" onclick="advance(${t.id})">${n[1]}</button></div>`;
+}
+
+function rowHtml(t) {
+    const cls = t.priority === "Critical" || t.priority === "High" ? "high" : (t.priority === "Medium" ? "medium" : "low");
+    const ph = (t.photos || []).length ? `<br>${photosHtml(t, 48)}` : "";
+    const note = t.note ? `<br><small>📝 ${esc(t.note)}</small>` : "";
+    return `<tr class="dd-row" data-id="${t.id}">
+        <td>${esc(t.ticket)}<br><small>${esc(t.created)}</small></td>
+        <td>${esc(t.category)}<br><small>${esc(t.description)}</small><br><small>📍 ${esc(t.location)}${t.team ? " · 👥 " + esc(t.team) : ""}</small>${note}${ph}${playbookHtml(t)}</td>
+        <td><span class="badge badge-${cls}">${esc(t.priority)}</span></td>
+        <td><span class="status status-${t.status === "Resolved" ? "resolved" : "active"}">${esc(t.status)}</span></td>
+        <td>${slaText(t)}</td>
+        <td>${actionHtml(t)}</td></tr>`;
+}
+
+function render() {
+    rendering = true;
+    const list = tasks.filter(visible);
+    $("tbody").innerHTML = list.map(rowHtml).join("") || '<tr><td colspan="6">No requests.</td></tr>';
+
+    Object.values(markers).forEach(m => map.removeLayer(m));
+    markers = {};
+    list.forEach(t => {
+        if (t.lat == null) return;
+        const color = t.status === "Resolved" ? "#9ca3af" : COLORS[t.priority];
+        const m = L.circleMarker([t.lat, t.lng], {
+            tid: t.id, radius: t.priority === "Critical" ? 12 : 9,
+            color: "#fff", weight: 2, fillColor: color, fillOpacity: 0.95
+        }).addTo(map).bindPopup(popupHtml(t));
+        m.on("click", () => showLine(t));
+        markers[t.id] = m;
+    });
+    if (first && Object.keys(markers).length) {
+        map.fitBounds(L.featureGroup(Object.values(markers)).getBounds().pad(0.3), { maxZoom: 15 });
+        first = false;
+    }
+    if (openId && markers[openId]) markers[openId].openPopup();
+    rendering = false;
+}
+
+function focusTask(id) {
+    const t = tasks.find(x => x.id === id);
+    if (!t || t.lat == null || !markers[id]) return;
+    map.flyTo([t.lat, t.lng], 16);
+    markers[id].openPopup();
+    showLine(t);
+}
+
+$("tbody").addEventListener("click", e => {
+    if (e.target.closest("button, select, a, details")) return;
+    const tr = e.target.closest("tr");
+    if (tr && tr.dataset.id) focusTask(Number(tr.dataset.id));
+});
+$("fStatus").onchange = $("fPrio").onchange = render;
+
+// ---------- Request actions ----------
+async function advance(id) {
+    const t = tasks.find(x => x.id === id);
+    const next = NEXT[t.status][0];
+    const fd = new FormData();
+    fd.append("status", next);
+    if (next === "Team Assigned") {
+        const team = picked[id] || ($("team" + id) && $("team" + id).value);
+        if (!team) { alert("Select a team first."); return; }
+        fd.append("team", team);
+    }
+    if (next === "Resolved") {
+        const outcome = pickedOut[id] || ($("out" + id) && $("out" + id).value);
+        if (!outcome) { alert("Select a resolution outcome first."); return; }
+        fd.append("outcome", outcome);
+        const note = prompt("Closing note (optional):");
+        if (note) fd.append("note", note);
+    }
+    const r = await fetch(`/department/task/${id}/status`, { method: "POST", body: fd });
+    if (!r.ok) { alert(await r.text()); return; }
+    load();
+}
+
+async function backup(id, sel) {
+    const dept = sel.value;
+    sel.value = "";
+    if (!dept) return;
+    const reason = prompt("Why do you need " + dept + " backup? (optional)");
+    if (reason === null) return;
+    const fd = new FormData();
+    fd.append("department", dept);
+    fd.append("reason", reason);
+    const r = await fetch(`/department/task/${id}/backup`, { method: "POST", body: fd });
+    if (!r.ok) { alert(await r.text()); return; }
+    showBanner("✅ Backup requested from " + dept);
+    load();
+}
+
+// ---------- Resources panel ----------
+let resData = [], selKey = null;
+
+const barColor = (a, t) => {
+    if (!t) return "#9ca3af";
+    const p = a / t;
+    return p >= 0.5 ? "#22c55e" : (p >= 0.2 ? "#f97316" : "#dc2626");
+};
+
+function cardHtml(dept, it) {
+    const key = dept + "|" + it.name;
+    const pct = it.total ? Math.round(it.available / it.total * 100) : 0;
+    const num = it.readonly ? it.available : it.available + " / " + it.total;
+    const fill = it.readonly ? "#8b5cf6" : barColor(it.available, it.total);
+    return `<div class="rs-card ${selKey === key ? "active" : ""}" data-key="${esc(key)}">
+        <div class="rs-top">${esc(it.icon)} ${esc(it.name)}</div>
+        <div class="rs-num">${num}</div>
+        <div class="rs-bar"><div class="rs-fill" style="width:${it.readonly ? 100 : pct}%;background:${fill}"></div></div></div>`;
+}
+
+function renderResCards() {
+    const multi = resData.length > 1;
+    $("resCards").innerHTML = resData.map(g =>
+        (multi ? `<div class="rs-dept">${esc(g.department)}</div>` : "") +
+        `<div class="rs-cards">${g.items.map(it => cardHtml(g.department, it)).join("")}</div>`
+    ).join("");
+}
+
+function findSelected() {
+    for (const g of resData) {
+        for (const it of g.items) {
+            if (g.department + "|" + it.name === selKey) return { dept: g.department, it };
+        }
+    }
+    return null;
+}
+
+function renderDetail() {
+    const box = $("resDetail");
+    const sel = selKey && findSelected();
+    if (!sel) { box.style.display = "none"; return; }
+    const it = sel.it;
+    const busy = it.total - it.available;
+    let html = `<h3>${esc(it.icon)} ${esc(it.name)} <small style="font-weight:400">· ${esc(sel.dept)}</small></h3>`;
+    if (it.readonly) {
+        html += `<div class="rs-stats"><div><b>${it.available}</b>Approved volunteers</div></div>
+                 <div>${esc(it.note)}</div>
+                 <div style="margin-top:6px"><a href="/department/volunteers?dept=${encodeURIComponent(sel.dept)}">Open volunteers list →</a></div>`;
+    } else {
+        html += `<div class="rs-stats">
+                    <div><b style="color:${barColor(it.available, it.total)}">${it.available}</b>Available</div>
+                    <div><b>${busy}</b>Deployed / busy</div>
+                    <div><b>${it.total}</b>Total</div>
+                 </div>
+                 <div class="rs-bar" style="height:8px"><div class="rs-fill" style="width:${it.total ? Math.round(it.available / it.total * 100) : 0}%;background:${barColor(it.available, it.total)}"></div></div>
+                 ${it.note ? `<div style="margin-top:8px">📝 ${esc(it.note)}</div>` : ""}
+                 <div style="margin-top:6px"><small>Last updated: ${esc(it.updated)}</small></div>
+                 <div class="rs-edit">
+                    <button class="mini-btn" onclick="adjustRes(${it.id}, -1)">− 1</button>
+                    <button class="mini-btn" onclick="adjustRes(${it.id}, 1)">+ 1</button>
+                    <label>Available <input id="resAvail" type="number" min="0" value="${it.available}"></label>
+                    <label>Total <input id="resTotal" type="number" min="0" value="${it.total}"></label>
+                    <input id="resNote" class="rs-note" type="text" maxlength="200" placeholder="Note (optional)" value="${esc(it.note)}">
+                    <button class="mini-btn" onclick="saveResForm(${it.id})">Save</button>
+                 </div>`;
+    }
+    box.innerHTML = html;
+    box.style.display = "block";
+}
+
+async function saveRes(id, available, total, note) {
+    const fd = new FormData();
+    fd.append("available", available);
+    if (total !== null) fd.append("total", total);
+    if (note !== null) fd.append("note", note);
+    const r = await fetch(`/department/resource/${id}/update`, { method: "POST", body: fd });
+    if (!r.ok) { alert(await r.text()); return; }
+    loadResources(true);
+}
+
+function adjustRes(id, delta) {
+    const sel = findSelected();
+    if (!sel) return;
+    const v = Math.max(0, Math.min(sel.it.total, sel.it.available + delta));
+    saveRes(id, v, null, null);
+}
+
+function saveResForm(id) {
+    saveRes(id, $("resAvail").value, $("resTotal").value, $("resNote").value);
+}
+
+$("resCards").addEventListener("click", e => {
+    const card = e.target.closest(".rs-card");
+    if (!card) return;
+    selKey = selKey === card.dataset.key ? null : card.dataset.key;
+    renderResCards();
+    renderDetail();
+});
+
+async function loadResources(force) {
+    const url = "/api/resources" + (SELECTED ? "?dept=" + encodeURIComponent(SELECTED) : "");
+    const res = await fetch(url);
+    if (!res.ok) return;
+    resData = (await res.json()).departments;
+    renderResCards();
+    const typing = $("resDetail").contains(document.activeElement) && document.activeElement.tagName === "INPUT";
+    if (force || !typing) renderDetail();
+}
+
+// ---------- Women Cyber Cell badge (Police + Admin only) ----------
+let prevWC = null;
+
+async function loadWomenCount() {
+    if (!IS_POLICE) return;
+    try {
+        const res = await fetch("/department/women-cell/count");
+        if (!res.ok) return;
+        const n = (await res.json()).new;
+        const badge = $("wcBadge"), btn = $("wcBtn");
+        if (badge && btn) {
+            badge.textContent = n;
+            badge.style.display = n > 0 ? "inline-block" : "none";
+            btn.classList.toggle("has-new", n > 0);
+        }
+        if (prevWC !== null && n > prevWC) {
+            showBanner("🛡️ New Women Cyber Cell complaint received (" + n + " new)");
+        }
+        prevWC = n;
+    } catch (e) { /* ignore network errors, try again next cycle */ }
+}
+
+// ---------- Load + auto refresh ----------
+function showBanner(text) {
+    const b = $("banner");
+    b.textContent = text; b.style.display = "block";
+    setTimeout(() => b.style.display = "none", 8000);
+}
+
+async function load() {
+    const res = await fetch("/department/api/tasks" + location.search);
+    if (!res.ok) return;
+    const data = await res.json();
+    tasks = data.tasks;
+
+    const ids = new Set(tasks.map(t => t.id));
+    if (known) {
+        const fresh = tasks.filter(t => !known.has(t.id) && t.status === "Pending");
+        if (fresh.length) showBanner("🚨 New request: " + fresh.map(t => t.ticket + " (" + t.priority + ")").join(", "));
+    }
+    known = ids;
+
+    $("sNew").textContent = data.stats.new;
+    $("sActive").textContent = data.stats.active;
+    $("sResolved").textContent = data.stats.resolved;
+    $("sBreached").textContent = data.stats.breached;
+    $("sAvg").textContent = data.stats.avg_resolution === null ? "-" : fmt(data.stats.avg_resolution);
+    render();
+}
+
+load();
+loadResources();
+loadFacilities();
+loadWomenCount();
+setInterval(() => { load(); loadResources(); loadWomenCount(); }, 10000);
+setInterval(loadFacilities, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Notification Settings - D-ICERS{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+    #hmap { height: 260px; border-radius: 10px; margin: 6px 0; }
+    .ns-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin: 8px 0; }
+    .ns-ok { background: #dcfce7; padding: 10px 14px; border-radius: 8px; }
+    .ns-err { background: #fee2e2; color: #991b1b; padding: 10px 14px; border-radius: 8px; }
+    .ns-warn { background: #fef3c7; padding: 10px 14px; border-radius: 8px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <h1>🔔 Notification Settings</h1>
+    <p>Get SMS, WhatsApp, email and call updates about your reports and district emergency alerts.</p>
+
+    {% if mode == 'dry' %}<p class="ns-warn">ℹ️ Test mode: messages are only recorded, not really sent.</p>{% endif %}
+    {% if saved %}<p class="ns-ok">✅ Settings saved.</p>{% endif %}
+    {% if error %}<p class="ns-err">⚠️ {{ error }}</p>{% endif %}
+
+    <form method="POST" class="report-form">
+        <label>📱 Mobile number (for SMS, WhatsApp and calls)</label>
+        <input type="text" name="phone" value="{{ u[1] or '' }}" placeholder="10-digit mobile number or +country code">
+
+        <label>Send me alerts on:</label>
+        <div class="ns-box">
+            <label><input type="checkbox" name="n_sms" {{ 'checked' if u[2] }}> 💬 SMS</label><br>
+            <label><input type="checkbox" name="n_whatsapp" {{ 'checked' if u[3] }}> 🟢 WhatsApp</label><br>
+            <label><input type="checkbox" name="n_email" {{ 'checked' if u[4] }}> ✉️ Email ({{ u[0] }})</label><br>
+            <label><input type="checkbox" name="n_call" {{ 'checked' if u[5] }}> 📞 Voice call (only for emergencies)</label>
+        </div>
+
+        <label>🏠 Home location (optional). Used to send you alerts for your area only.</label>
+        <button type="button" id="gps">📍 Use my current location</button>
+        <div id="hmap"></div>
+        <input type="hidden" name="home_lat" id="home_lat" value="{{ u[6] if u[6] is not none else '' }}">
+        <input type="hidden" name="home_lng" id="home_lng" value="{{ u[7] if u[7] is not none else '' }}">
+        <small id="hmsg" style="color:#64748b">{{ 'Home location saved. Click on the map to change it.' if u[6] is not none else 'Click on the map to set your home location.' }}</small>
+
+        <button type="submit">Save settings</button>
+    </form>
+
+    <h2 style="margin-top:28px">Send a test message</h2>
+    <div class="ns-box">
+        <label><input type="checkbox" class="tch" value="sms"> SMS</label>
+        <label><input type="checkbox" class="tch" value="whatsapp"> WhatsApp</label>
+        <label><input type="checkbox" class="tch" value="email" checked> Email</label>
+        <label><input type="checkbox" class="tch" value="call"> Call</label><br><br>
+        <button type="button" class="mini-btn" onclick="sendTest()">Send test</button>
+        <span id="tres" style="margin-left:10px"></span>
+    </div>
+    <p><small>Save your number first. Delivery depends on your mobile operator and WhatsApp account.</small></p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const startLat = parseFloat($("home_lat").value), startLng = parseFloat($("home_lng").value);
+const hasHome = !isNaN(startLat) && !isNaN(startLng);
+
+const map = L.map("hmap").setView(hasHome ? [startLat, startLng] : [22.5, 79.0], hasHome ? 14 : 5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
+
+let marker = null;
+function setPoint(lat, lng, zoom) {
+    if (!marker) {
+        marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+        marker.on("dragend", () => { const p = marker.getLatLng(); setPoint(p.lat, p.lng); });
+    } else { marker.setLatLng([lat, lng]); }
+    $("home_lat").value = lat; $("home_lng").value = lng;
+    $("hmsg").textContent = "📍 Home location set (" + lat.toFixed(4) + ", " + lng.toFixed(4) + "). Drag the pin to adjust.";
+    if (zoom) map.setView([lat, lng], zoom);
+}
+if (hasHome) setPoint(startLat, startLng);
+map.on("click", e => setPoint(e.latlng.lat, e.latlng.lng));
+$("gps").addEventListener("click", () => {
+    if (!navigator.geolocation) { $("hmsg").textContent = "GPS not supported. Click on the map instead."; return; }
+    navigator.geolocation.getCurrentPosition(
+        p => setPoint(p.coords.latitude, p.coords.longitude, 15),
+        () => { $("hmsg").textContent = "Location blocked. Click on the map instead."; },
+        { enableHighAccuracy: true, timeout: 10000 });
+});
+
+async function sendTest() {
+    const fd = new FormData();
+    document.querySelectorAll(".tch:checked").forEach(c => fd.append("channels", c.value));
+    const r = await fetch("/notifications/test", { method: "POST", body: fd });
+    const d = await r.json();
+    $("tres").textContent = d.message;
+    $("tres").style.color = r.ok ? "#166534" : "#991b1b";
+}
+</script>
+{% endblock %}

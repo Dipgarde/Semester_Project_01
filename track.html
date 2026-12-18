@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Track Report - D-ICERS{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>Track Your Report</h1>
+    <form method="GET" class="report-form">
+        <input type="text" name="ticket" value="{{ ticket }}" placeholder="INC-DIST-2026-000001" required>
+        <button type="submit">Track</button>
+    </form>
+
+    {% if ticket and not incident %}
+        <p class="auth-error">No report found with that ID.</p>
+    {% elif incident %}
+        <h2>{{ incident[0] }}</h2>
+        <p>
+            {{ categories[incident[1]].label if incident[1] in categories else incident[1] }}
+            <span class="badge badge-{{ 'high' if incident[4] in ['Critical','High'] else ('medium' if incident[4]=='Medium' else 'low') }}">{{ incident[4] }}</span>
+            <span class="status status-{{ 'resolved' if incident[5]=='Resolved' else 'active' }}">{{ incident[5] }}</span>
+        </p>
+        <p>{{ incident[2] }}</p>
+        <p><small class="time">{{ incident[3] }} • Reported {{ incident[6].strftime('%d %b %Y, %I:%M %p') }}</small></p>
+        {% if incident[8] %}<p><small>ℹ️ Your report was linked to an existing incident at the same place.</small></p>{% endif %}
+
+        {% set msg = {
+            'Pending': '⏳ Report received. Waiting for the department to accept.',
+            'Accepted': '✅ Accepted by the department. A team will be assigned soon.',
+            'Team Assigned': '👥 A team has been assigned to your report.',
+            'Dispatched': '🚀 The team is on the way to the location.',
+            'On Site': '📍 The team has reached the location and is working on it.',
+            'Resolved': '🎉 Resolved.'
+        } %}
+
+        <h2>Department Status</h2>
+        <ul class="report-list">
+            {% for t in tasks %}
+            <li style="display:block">
+                <div style="display:flex; justify-content:space-between; gap:10px">
+                    <b>{{ t[0] }}</b>
+                    <span class="status status-{{ 'resolved' if t[1]=='Resolved' else 'active' }}">{{ t[1] }}</span>
+                </div>
+                <small>{{ msg[t[1]] }}</small>
+                {% if t[3] %}<br><small>👥 Team: {{ t[3] }}</small>{% endif %}
+                {% if t[4] %}<br><small>✅ Outcome: <b>{{ t[4] }}</b></small>{% endif %}
+                {% if t[1] == 'Resolved' and t[5] %}<br><small>📝 {{ t[5] }}</small>{% endif %}
+                <br><small class="time">Updated {{ t[2].strftime('%d %b, %I:%M %p') }}</small>
+            </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>
+{% endblock %}

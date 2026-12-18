@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}My Reports - D-ICERS{% endblock %}
+{% block content %}
+<div class="container">
+    <h1>My Reports</h1>
+    <ul class="report-list">
+        {% for r in rows %}
+        <li>
+            <div>
+                <a href="/track?ticket={{ r[0] }}"><b>{{ r[0] }}</b></a>
+                <span class="badge badge-{{ 'high' if r[3] in ['Critical','High'] else ('medium' if r[3]=='Medium' else 'low') }}">{{ r[3] }}</span><br>
+                <span class="desc">{{ r[2] }}</span><br>
+                <small class="time">{{ categories[r[1]].label if r[1] in categories else r[1] }} • {{ r[5].strftime('%d %b %Y, %I:%M %p') }}</small>
+            </div>
+            <span class="status status-{{ 'resolved' if r[4]=='Resolved' else 'active' }}">{{ r[4] }}</span>
+        </li>
+        {% else %}<li>No reports yet.</li>{% endfor %}
+    </ul>
+    <p><a href="/incident/new">+ Report a new incident</a></p>
+</div>
+{% endblock %}

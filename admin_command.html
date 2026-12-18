@@ -1,0 +1,267 @@
+{% extends "base.html" %}
+{% block title %}District Command Center - D-ICERS{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+    .ac-wrap { padding: 0 30px 30px; }
+    #amap { height: 520px; border-radius: 10px; }
+    .ac-chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; align-items: center; }
+    .ac-chip { border: 1px solid #cbd5e1; border-radius: 20px; padding: 5px 12px; cursor: pointer; background: #fff; font-size: 13px; }
+    .ac-chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .ac-strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+    .ac-card { flex: 0 0 auto; min-width: 170px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; cursor: pointer; }
+    .ac-card.active { outline: 2px solid #2563eb; }
+    .ac-card b { font-size: 20px; }
+    .ac-sec { margin-top: 18px; }
+    .ac-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .ac-bad { color: #dc2626; font-weight: 700; }
+    .fc-pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45);
+              display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .fc-label { background: rgba(255,255,255,.92); border: none; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+                font-size: 11px; font-weight: 600; padding: 1px 6px; }
+    .map-lowzoom .fc-label { display: none; }
+
+    .rb-dept { margin: 14px 0 0; }
+    .rb-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .rb-title { font-weight: 700; }
+    .rb-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; }
+    .rb-card { flex: 0 0 auto; min-width: 150px; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; background: #fff; }
+    .rb-top { font-size: 12px; color: #475569; }
+    .rb-num { font-size: 22px; font-weight: 700; margin-top: 2px; }
+    .rb-sub { font-size: 11px; color: #64748b; }
+    .rb-bar { height: 6px; border-radius: 4px; background: #e2e8f0; margin-top: 6px; overflow: hidden; }
+    .rb-fill { height: 100%; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash-header">
+    <div class="dash-title-row">
+        <div><h1>🛰️ District Command Center</h1><p>All cases, department-wise, with every department's facilities and resources.</p></div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap">
+            <a href="/admin" class="qa-btn qa-blue">🛠️ Manage Reports</a>
+            <a href="/simulation" class="qa-btn qa-outline">🧪 Simulation</a>
+            <a href="/department/volunteers" class="qa-btn qa-purple">🙋 Volunteers</a>
+            <div class="live-indicator">🟢 LIVE</div>
+        </div>
+    </div>
+</div>
+
+<div class="dash-stats-grid">
+    <div class="dash-stat-card stat-red"><div class="dash-stat-value" id="sOpen">0</div><div class="dash-stat-label">Open Dept Tasks</div></div>
+    <div class="dash-stat-card stat-red"><div class="dash-stat-value" id="sCrit">0</div><div class="dash-stat-label">Critical Open</div></div>
+    <div class="dash-stat-card stat-orange"><div class="dash-stat-value" id="sActive">0</div><div class="dash-stat-label">In Action</div></div>
+    <div class="dash-stat-card stat-red"><div class="dash-stat-value" id="sBreach">0</div><div class="dash-stat-label">SLA Breached</div></div>
+    <div class="dash-stat-card stat-green"><div class="dash-stat-value" id="sDone">0</div><div class="dash-stat-label">Resolved</div></div>
+</div>
+
+<div class="ac-wrap">
+    <div class="dash-section">
+        <h2>🏢 Departments</h2>
+        <div class="ac-strip" id="deptStrip"></div>
+    </div>
+
+    <div class="dash-section" style="margin-top:20px">
+        <h2>🗺️ District Map</h2>
+        <div class="ac-chips" id="chips"></div>
+        <label style="font-size:13px"><input type="checkbox" id="showFac" checked> Show facilities (stations, hospitals, shelters)</label>
+        <div id="amap" style="margin-top:8px"></div>
+    </div>
+
+    <div class="dash-section" style="margin-top:20px">
+        <h2>📦 Resource Availability <small style="font-weight:400; color:#64748b">(live)</small></h2>
+        <p style="margin:0; font-size:13px; color:#64748b">Ambulances, staff, beds and teams available right now. Numbers are updated by each department from its own dashboard.</p>
+        <div id="resBoard"><p>Loading...</p></div>
+    </div>
+
+    <div class="dash-section" style="margin-top:20px">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+            <h2 style="margin:0">📋 Cases by Department</h2>
+            <label style="font-size:13px"><input type="checkbox" id="showResolved"> Include resolved</label>
+        </div>
+        <div id="sections"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const DEPARTMENTS = {{ departments | tojson }};
+const DEPT_STYLE = {{ dept_style | tojson }};
+const COLORS = { Critical: "#dc2626", High: "#f97316", Medium: "#eab308", Low: "#22c55e" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = m => m >= 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m + "m";
+const icon = d => (DEPT_STYLE[d] || {}).icon || "🏢";
+const barColor = (a, t) => {
+    if (!t) return "#9ca3af";
+    const p = a / t;
+    return p >= 0.5 ? "#22c55e" : (p >= 0.2 ? "#f97316" : "#dc2626");
+};
+
+// Generic start view (no fixed city). It zooms to the real incidents / facilities once they load.
+const map = L.map("amap").setView([22.5, 79.0], 5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
+const caseLayer = L.layerGroup().addTo(map);
+const facLayer = L.layerGroup().addTo(map);
+const zc = () => map.getContainer().classList.toggle("map-lowzoom", map.getZoom() < 14);
+map.on("zoomend", zc); zc();
+
+let tasks = [], facilities = [], resData = [], filter = "", first = true;
+
+function pinIcon(dept) {
+    const st = DEPT_STYLE[dept] || { icon: "🏢", color: "#475569" };
+    return L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15],
+        html: `<div class="fc-pin" style="background:${st.color}">${st.icon}</div>` });
+}
+
+function slaText(t) {
+    if (t.sla_left === null) return "—";
+    const m = Math.round(t.sla_left);
+    return m >= 0 ? "⏱ " + fmt(m) + " left" : `<span class="ac-bad">🔴 ${fmt(-m)} overdue</span>`;
+}
+
+function deptStats(d) {
+    const own = tasks.filter(t => t.department === d);
+    return {
+        open: own.filter(t => t.status !== "Resolved").length,
+        breached: own.filter(t => t.breached).length,
+        done: own.filter(t => t.status === "Resolved").length,
+        facs: facilities.filter(f => f.department === d).length,
+    };
+}
+
+function renderTop() {
+    const open = tasks.filter(t => t.status !== "Resolved");
+    $("sOpen").textContent = open.length;
+    $("sCrit").textContent = open.filter(t => t.priority === "Critical").length;
+    $("sActive").textContent = open.filter(t => t.status !== "Pending").length;
+    $("sBreach").textContent = tasks.filter(t => t.breached).length;
+    $("sDone").textContent = tasks.filter(t => t.status === "Resolved").length;
+
+    $("deptStrip").innerHTML = DEPARTMENTS.map(d => {
+        const s = deptStats(d);
+        return `<div class="ac-card ${filter === d ? "active" : ""}" data-dept="${esc(d)}">
+            <div>${icon(d)} <b style="font-size:14px">${esc(d)}</b></div>
+            <div style="margin-top:4px"><b>${s.open}</b> <small>open</small>
+                ${s.breached ? `<span class="ac-bad"> · ${s.breached} breached</span>` : ""}</div>
+            <small>${s.done} resolved · ${s.facs} facilities</small></div>`;
+    }).join("");
+
+    $("chips").innerHTML = `<span class="ac-chip ${filter === "" ? "active" : ""}" data-dept="">All</span>` +
+        DEPARTMENTS.map(d => `<span class="ac-chip ${filter === d ? "active" : ""}" data-dept="${esc(d)}">${icon(d)} ${esc(d)}</span>`).join("");
+}
+
+function renderMap() {
+    caseLayer.clearLayers();
+    facLayer.clearLayers();
+    const shown = tasks.filter(t => (!filter || t.department === filter) && t.lat != null);
+    const byTicket = {};
+    shown.forEach(t => (byTicket[t.ticket] = byTicket[t.ticket] || []).push(t));
+    const pts = [];
+
+    Object.values(byTicket).forEach(group => {
+        const t0 = group[0];
+        const allDone = group.every(t => t.status === "Resolved");
+        const color = allDone ? "#9ca3af" : COLORS[t0.priority];
+        const rows = group.map(t => `${icon(t.department)} ${esc(t.department)}: <b>${esc(t.status)}</b>${t.team ? " · " + esc(t.team) : ""}`).join("<br>");
+        L.circleMarker([t0.lat, t0.lng], { radius: t0.priority === "Critical" ? 12 : 9, color: "#fff", weight: 2,
+            fillColor: color, fillOpacity: 0.95 }).addTo(caseLayer)
+            .bindPopup(`<b>${esc(t0.ticket)}</b><br>${esc(t0.category)} · ${esc(t0.priority)}<br>${esc(t0.description)}<br>📍 ${esc(t0.location)}<hr style="margin:6px 0">${rows}`);
+        pts.push([t0.lat, t0.lng]);
+    });
+
+    if ($("showFac").checked) {
+        facilities.filter(f => !filter || f.department === filter).forEach(f => {
+            L.marker([f.lat, f.lng], { icon: pinIcon(f.department) }).addTo(facLayer)
+                .bindPopup(`<b>${esc(f.name)}</b><br>${esc(f.type)} · ${esc(f.department)}${f.phone ? "<br>📞 " + esc(f.phone) : ""}${f.capacity != null ? "<br>👥 Capacity: " + f.capacity : ""}
+                    <br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}">🧭 Navigate</a>`)
+                .bindTooltip(f.name, { permanent: true, direction: "bottom", offset: [0, 12], className: "fc-label" });
+            pts.push([f.lat, f.lng]);
+        });
+    }
+    if (first && pts.length) { map.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 14 }); first = false; }
+}
+
+// ---------- Resource availability (horizontal strips, department-wise) ----------
+function resCard(it) {
+    const pct = it.total ? Math.round(it.available / it.total * 100) : 0;
+    const num = it.readonly ? it.available : it.available + " / " + it.total;
+    const sub = it.readonly ? "approved" : "available";
+    const fill = it.readonly ? "#8b5cf6" : barColor(it.available, it.total);
+    return `<div class="rb-card" title="${esc(it.note)}">
+        <div class="rb-top">${esc(it.icon)} ${esc(it.name)}</div>
+        <div class="rb-num">${num}</div><div class="rb-sub">${sub}</div>
+        <div class="rb-bar"><div class="rb-fill" style="width:${it.readonly ? 100 : pct}%;background:${fill}"></div></div></div>`;
+}
+
+function renderRes() {
+    const list = resData.filter(g => !filter || g.department === filter);
+    $("resBoard").innerHTML = list.map(g => `
+        <div class="rb-dept">
+            <div class="rb-head">
+                <div class="rb-title">${icon(g.department)} ${esc(g.department)}</div>
+                <a href="/department?dept=${encodeURIComponent(g.department)}">Update in ${esc(g.department)} dashboard →</a>
+            </div>
+            <div class="rb-row">${g.items.map(resCard).join("")}</div>
+        </div>`).join("") || "<p>No resources found.</p>";
+}
+
+function renderSections() {
+    const incl = $("showResolved").checked;
+    const depts = filter ? [filter] : DEPARTMENTS;
+    $("sections").innerHTML = depts.map(d => {
+        const s = deptStats(d);
+        const list = tasks.filter(t => t.department === d && (incl || t.status !== "Resolved"));
+        const rows = list.map(t => {
+            const cls = t.priority === "Critical" || t.priority === "High" ? "high" : (t.priority === "Medium" ? "medium" : "low");
+            return `<tr>
+                <td>${esc(t.ticket)}<br><small>${esc(t.created)}</small></td>
+                <td>${esc(t.category)}<br><small>${esc(t.description)}</small><br><small>📍 ${esc(t.location)}</small></td>
+                <td><span class="badge badge-${cls}">${esc(t.priority)}</span></td>
+                <td><span class="status status-${t.status === "Resolved" ? "resolved" : "active"}">${esc(t.status)}</span>${t.team ? "<br><small>👥 " + esc(t.team) + "</small>" : ""}${t.outcome ? "<br><small>✅ " + esc(t.outcome) + "</small>" : ""}</td>
+                <td>${slaText(t)}</td></tr>`;
+        }).join("");
+        return `<div class="ac-sec">
+            <div class="ac-sec-head">
+                <h3 style="margin:0">${icon(d)} ${esc(d)} <small style="font-weight:400">· ${s.open} open${s.breached ? ` · <span class="ac-bad">${s.breached} breached</span>` : ""}</small></h3>
+                <a href="/department?dept=${encodeURIComponent(d)}">Open ${esc(d)} dashboard →</a>
+            </div>
+            <table class="dash-table">
+                <thead><tr><th>Ticket</th><th>Incident</th><th>Priority</th><th>Status</th><th>SLA</th></tr></thead>
+                <tbody>${rows || '<tr><td colspan="5">No cases.</td></tr>'}</tbody>
+            </table></div>`;
+    }).join("");
+}
+
+function renderAll() { renderTop(); renderMap(); renderRes(); renderSections(); }
+
+function setFilter(d) { filter = d; renderAll(); }
+$("deptStrip").addEventListener("click", e => {
+    const c = e.target.closest(".ac-card");
+    if (c) setFilter(filter === c.dataset.dept ? "" : c.dataset.dept);
+});
+$("chips").addEventListener("click", e => {
+    const c = e.target.closest(".ac-chip");
+    if (c) setFilter(c.dataset.dept);
+});
+$("showFac").onchange = renderMap;
+$("showResolved").onchange = renderSections;
+
+async function load() {
+    const [a, b, c] = await Promise.all([
+        fetch("/department/api/tasks"), fetch("/api/facilities"), fetch("/api/resources")
+    ]);
+    if (a.ok) tasks = (await a.json()).tasks;
+    if (b.ok) facilities = (await b.json()).facilities;
+    if (c.ok) resData = (await c.json()).departments;
+    renderAll();
+}
+
+load();
+setInterval(load, 15000);
+</script>
+{% endblock %}

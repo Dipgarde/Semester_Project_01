@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% block title %}My Dashboard - D-ICERS{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+    #caseMap { height: 380px; border-radius: 10px; margin-top: 10px; }
+    .fc-pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45);
+              display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .fc-label { background: rgba(255,255,255,.92); border: none; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+                font-size: 11px; font-weight: 600; padding: 1px 6px; }
+    .map-lowzoom .fc-label { display: none; }
+    .nc-group { margin-top: 12px; }
+    .nc-title { font-weight: 700; margin-bottom: 4px; }
+    .nc-item { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid #e2e8f0; }
+
+    /* Women Safety card (only women see it) */
+    .ws-dash { background: linear-gradient(135deg, #fdf2f8, #fff1f2); border: 1px solid #f9a8d4; border-left: 6px solid #b0124a; }
+    .ws-dash h2 { color: #9d174d; }
+    .ws-dash p { margin: 0 0 14px; color: #475569; line-height: 1.6; }
+    .ws-dash .ws-main { display: inline-block; background: #b0124a; color: #fff; padding: 12px 22px; border-radius: 10px; font-weight: 700; text-decoration: none; }
+    .ws-dash .ws-main:hover { background: #8f0e3c; }
+    .ws-dash .ws-calls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .ws-dash .ws-calls a { border: 1px solid #b0124a; color: #9d174d; background: #fff; padding: 8px 14px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 14px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="dash-header">
+    <div class="dash-title-row">
+        <div>
+            <h1>नमस्कार!!, {{ session.get('user_name') }}</h1>
+            <p>Your reports, district alerts and ways to help your community.</p>
+        </div>
+        <div class="live-indicator">🟢 LIVE</div>
+    </div>
+</div>
+
+{% for b in broadcasts %}
+    <div style="background:{{ '#fee2e2' if b[2] == 'Emergency' else '#fef3c7' }}; border-left:4px solid {{ '#dc2626' if b[2] == 'Emergency' else '#f59e0b' }}; padding:12px 16px; margin:0 30px 12px; border-radius:8px">
+        🚨 <b>{{ b[2] }} ALERT: {{ b[0] }}</b><br>{{ b[1] }}
+    </div>
+{% endfor %}
+{% if not has_phone %}
+    <div style="background:#e0f2fe; border-left:4px solid #0284c7; padding:12px 16px; margin:0 30px 12px; border-radius:8px">
+    🔔 Add your mobile number to get SMS, WhatsApp and call alerts about your reports and district emergencies.
+    <a href="/notifications/settings">Set up notifications</a>
+    </div>
+{% endif %}
+{% if announcement %}
+    <div style="background:#fef3c7; border-left:4px solid #f59e0b; padding:12px 16px; margin:0 30px 16px; border-radius:8px">
+    📢 <b>District Announcement:</b> {{ announcement }}
+    </div>
+{% endif %}
+
+<div class="dash-stats-grid">
+    <div class="dash-stat-card stat-blue"><div class="dash-stat-value">{{ total }}</div><div class="dash-stat-label">My Reports</div></div>
+    <div class="dash-stat-card stat-orange"><div class="dash-stat-value">{{ open_count }}</div><div class="dash-stat-label">In Progress</div></div>
+    <div class="dash-stat-card stat-green"><div class="dash-stat-value">{{ resolved }}</div><div class="dash-stat-label">Resolved</div></div>
+    <div class="dash-stat-card stat-red"><div class="dash-stat-value">{{ alerts|length }}</div><div class="dash-stat-label">Active District Alerts</div></div>
+</div>
+
+<div class="dash-content">
+
+    <div class="dash-section">
+        <h2>⚡ Quick Actions</h2>
+        <div style="display:flex; gap:12px; flex-wrap:wrap">
+            <a href="/incident/new" class="qa-btn qa-red">🚨 Report an Incident</a>
+            <a href="/track" class="qa-btn qa-blue">🔎 Track a Report</a>
+            <a href="/my-reports" class="qa-btn qa-blue">📋 All My Reports</a>
+            <a href="/map" class="qa-btn qa-blue">🗺️ Live Map</a>
+            <a href="/volunteer" class="qa-btn qa-purple">🙋 Become a Volunteer</a>
+        </div>
+    </div>
+
+    {% if is_female %}
+    <div class="dash-section ws-dash">
+        <h2>🛡️ {{ t('d_women_title') }}</h2>
+        <p>{{ t('d_women_desc') }}</p>
+        <a href="/women-safety" class="ws-main">🛡️ {{ t('d_women_btn') }}</a>
+        <div class="ws-calls">
+            <a href="tel:1091">📞 {{ t('d_w1091') }}</a>
+            <a href="tel:181">📞 {{ t('d_w181') }}</a>
+            <a href="tel:1930">📞 {{ t('d_w1930') }}</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="dash-section">
+        <h2>🆘 Emergency Numbers (tap to call)</h2>
+        <div style="display:flex; gap:12px; flex-wrap:wrap">
+            <a href="tel:112" class="qa-btn qa-red">🚨 112 All Emergency</a>
+            <a href="tel:100" class="qa-btn qa-outline">👮 100 Police</a>
+            <a href="tel:101" class="qa-btn qa-outline">🚒 101 Fire</a>
+            <a href="tel:108" class="qa-btn qa-outline">🚑 108 Ambulance</a>
+            <a href="tel:1077" class="qa-btn qa-outline">🌊 1077 District Disaster Control</a>
+        </div>
+    </div>
+
+    <div class="dash-section">
+        <h2>📍 Help Near My Reports</h2>
+        <p style="margin:0; font-size:13px; color:#64748b">Nearest stations, hospitals and shelters of the departments handling your report.</p>
+        <div id="caseEmpty" style="display:none; margin-top:10px">You haven't reported any case with a location yet. <a href="/incident/new">Report an incident</a>.</div>
+        <div id="caseBox" style="display:none">
+            <div style="margin-top:10px"><select id="caseSel" class="admin-select"></select></div>
+            <div id="caseMap"></div>
+            <div id="caseList"></div>
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap:20px; align-items:start">
+        <div class="dash-section">
+            <h2>📋 My Recent Reports</h2>
+            {% for r in recent %}
+            <div style="border-bottom:1px solid #e2e8f0; padding:12px 0">
+                <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap">
+                    <div>
+                        <a href="/track?ticket={{ r.ticket }}"><b>{{ r.ticket }}</b></a>
+                        <span class="badge badge-{{ 'high' if r.priority in ['Critical','High'] else ('medium' if r.priority=='Medium' else 'low') }}">{{ r.priority }}</span><br>
+                        <small>{{ categories[r.category].label if r.category in categories else r.category }} • {{ r.created.strftime('%d %b %Y, %I:%M %p') }}</small>
+                    </div>
+                    <span class="status status-{{ 'resolved' if r.status=='Resolved' else 'active' }}">{{ r.status }}</span>
+                </div>
+                <div style="margin-top:8px; display:flex; gap:6px; flex-wrap:wrap">
+                    {% for dept, st in r.tasks %}
+                    <span class="status status-{{ 'resolved' if st=='Resolved' else 'active' }}">{{ dept }}: {{ st }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% else %}
+            <p>You haven't reported anything yet. <a href="/incident/new">Report your first incident</a>.</p>
+            {% endfor %}
+        </div>
+
+        <div class="dash-section">
+            <h2>📢 District Alerts (last 24 hrs)</h2>
+            {% for a in alerts %}
+            <div style="border-bottom:1px solid #e2e8f0; padding:10px 0">
+                <b>{{ categories[a[0]].label if a[0] in categories else a[0] }}</b>
+                <span class="badge badge-{{ 'high' if a[2] in ['Critical','High'] else 'medium' }}">{{ a[2] }}</span><br>
+                <small>📍 {{ a[1] }} • {{ a[3].strftime('%I:%M %p') }}</small>
+            </div>
+            {% else %}
+            <p>✅ No active high-priority alerts right now.</p>
+            {% endfor %}
+            <p style="margin-top:10px"><small>Avoid affected areas and follow instructions from authorities.</small></p>
+        </div>
+    </div>
+
+    <div class="dash-section">
+        <h2>🙋 My Volunteer Registrations</h2>
+        {% for dept, st in volunteer_regs %}
+            <span class="status status-{{ 'resolved' if st=='Approved' else 'active' }}">{{ dept }}: {{ st }}</span>
+        {% else %}
+            <p>Want to help during emergencies? Join a department as a volunteer.</p>
+        {% endfor %}
+        <p style="margin-top:10px"><a href="/volunteer" class="qa-btn qa-purple">🙋 {{ 'Manage Volunteering' if volunteer_regs else 'Register as Volunteer' }}</a></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const DEPT_STYLE = {{ dept_style | tojson }};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// ---------- Help near my reports ----------
+let cmap = null, layer = null, cases = [], currentTicket = null;
+
+function pinIcon(dept) {
+    const st = DEPT_STYLE[dept] || { icon: "🏢", color: "#475569" };
+    return L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15],
+        html: `<div class="fc-pin" style="background:${st.color}">${st.icon}</div>` });
+}
+
+function initMap() {
+    // Generic start view (no fixed city). It zooms to the citizen's real report once it loads.
+    cmap = L.map("caseMap").setView([22.5, 79.0], 5);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(cmap);
+    layer = L.layerGroup().addTo(cmap);
+    const zc = () => cmap.getContainer().classList.toggle("map-lowzoom", cmap.getZoom() < 14);
+    cmap.on("zoomend", zc); zc();
+}
+
+function showCase(ticket, fit) {
+    const c = cases.find(x => x.ticket === ticket);
+    if (!c) return;
+    currentTicket = ticket;
+    layer.clearLayers();
+    const pts = [[c.lat, c.lng]];
+
+    L.circleMarker([c.lat, c.lng], { radius: 12, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 0.95 })
+        .addTo(layer).bindPopup(`<b>${esc(c.ticket)}</b><br>${esc(c.category)}<br>${esc(c.description)}<br>Status: ${esc(c.status)}`)
+        .bindTooltip("Your report", { permanent: true, direction: "top", offset: [0, -10], className: "fc-label" });
+
+    let html = "";
+    c.groups.forEach(g => {
+        const st = DEPT_STYLE[g.department] || { icon: "🏢" };
+        html += `<div class="nc-group"><div class="nc-title">${st.icon} ${esc(g.department)}</div>`;
+        if (!g.facilities.length) {
+            html += `<div style="color:#64748b; font-size:13px">No ${esc(g.department)} facility has been listed yet. In an emergency call 112.</div>`;
+        }
+        g.facilities.forEach(f => {
+            pts.push([f.lat, f.lng]);
+            L.marker([f.lat, f.lng], { icon: pinIcon(f.department) }).addTo(layer)
+                .bindPopup(`<b>${esc(f.name)}</b><br>${esc(f.type)} · ${f.km} km away${f.phone ? "<br>📞 " + esc(f.phone) : ""}`)
+                .bindTooltip(f.name, { permanent: true, direction: "bottom", offset: [0, 12], className: "fc-label" });
+            html += `<div class="nc-item">
+                <div><b>${esc(f.name)}</b> <small>· ${esc(f.type)} · ${f.km} km</small>${f.capacity != null ? `<br><small>👥 Capacity: ${f.capacity}</small>` : ""}</div>
+                <div style="display:flex; gap:10px">
+                    ${f.phone ? `<a href="tel:${esc(f.phone)}">📞 ${esc(f.phone)}</a>` : ""}
+                    <a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}">🧭 Navigate</a>
+                </div></div>`;
+        });
+        html += "</div>";
+    });
+    $("caseList").innerHTML = html;
+    if (fit) cmap.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 15 });
+}
+
+async function loadCases() {
+    const res = await fetch("/api/my-cases");
+    if (!res.ok) return;
+    cases = (await res.json()).cases;
+    if (!cases.length) { $("caseEmpty").style.display = "block"; $("caseBox").style.display = "none"; return; }
+    $("caseEmpty").style.display = "none";
+    $("caseBox").style.display = "block";
+    if (!cmap) initMap();
+    cmap.invalidateSize();
+
+    const keep = currentTicket && cases.some(c => c.ticket === currentTicket) ? currentTicket : cases[0].ticket;
+    $("caseSel").innerHTML = cases.map(c =>
+        `<option value="${esc(c.ticket)}" ${c.ticket === keep ? "selected" : ""}>${esc(c.ticket)} · ${esc(c.category)} (${esc(c.status)})</option>`).join("");
+    showCase(keep, keep !== currentTicket || !layer.getLayers().length);
+}
+
+$("caseSel").addEventListener("change", e => showCase(e.target.value, true));
+
+loadCases();
+setInterval(loadCases, 60000);
+</script>
+{% endblock %}

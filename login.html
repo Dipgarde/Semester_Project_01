@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('login_title') }} - {{ t('title_suffix') }}{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <h1>{{ t('login_title') }}</h1>
+
+    {% if error %}
+        <p class="auth-error">{{ error }}</p>
+    {% endif %}
+
+    <form method="POST" id="loginForm">
+        <input type="email" name="email" id="loginEmail" placeholder="{{ t('email') }}" required>
+
+        <div class="password-wrapper">
+            <input type="password" name="password" id="loginPassword" placeholder="{{ t('password') }}" required>
+            <span class="toggle-password" onclick="togglePassword('loginPassword', this)">👁️</span>
+        </div>
+
+        <button type="submit">{{ t('login_btn') }}</button>
+    </form>
+
+    <div class="auth-divider"><span>{{ t('or') }}</span></div>
+
+    <a href="/login/google" class="google-btn">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/>
+            <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/>
+            <path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/>
+            <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/>
+        </svg>
+        {{ t('google_btn') }}
+    </a>
+
+    <p class="auth-switch">{{ t('no_account') }} <a href="/register">{{ t('register_here') }}</a></p>
+    <p class="auth-switch"><a href="/forgot-password">{{ t('forgot_q') }}</a></p>
+</div>
+
+<style>
+    .auth-divider {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 16px 0;
+        color: #888;
+        font-size: 14px;
+    }
+    .auth-divider::before,
+    .auth-divider::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: #ddd;
+    }
+    .google-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 16px;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+        background: #fff;
+        color: #3c4043;
+        font-weight: 500;
+        text-decoration: none;
+        margin-bottom: 12px;
+    }
+    .google-btn:hover {
+        background: #f7f8f8;
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+{% endblock %}

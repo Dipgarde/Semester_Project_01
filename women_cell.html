@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{% block title %}{{ tw('wc_title') }}{% endblock %}
+
+{% block content %}
+<div class="wc-wrap">
+    <h1>🛡️ {{ tw('wc_title') }}</h1>
+    <p class="wc-sub">{{ tw('wc_sub') }}</p>
+    <p class="wc-privacy">🔒 {{ tw('wc_privacy') }}</p>
+
+    <div class="wc-filters">
+        <a href="/department/women-cell" class="{{ 'on' if not flt and not mine }}">{{ tw('wc_all') }} ({{ total }})</a>
+        <a href="/department/women-cell?mine=1" class="{{ 'on' if mine }}">{{ tw('wc_mine') }} ({{ mine_count }})</a>
+        {% for s in statuses %}
+            <a href="/department/women-cell?status={{ s }}" class="{{ 'on' if flt == s and not mine }}">
+                {{ tw('st_' ~ s) }} ({{ counts.get(s, 0) }})
+            </a>
+        {% endfor %}
+    </div>
+
+    {% if not cases %}
+        <p>{{ tw('wc_none') }}</p>
+    {% endif %}
+
+    {% for c in cases %}
+    <div class="wc-card {{ 'wc-await' if c.awaiting }}">
+        <div class="wc-head">
+            <div>
+                <strong>{{ c.code }}</strong> · {{ c.category }}
+                <div class="wc-small">{{ tw('wc_received') }}: {{ c.created }}</div>
+            </div>
+            <div style="text-align:right">
+                <span class="wc-badge">{{ tw('st_' ~ c.status) }}</span>
+                {% if c.awaiting %}<div class="wc-flag">💬 {{ tw('wc_awaiting') }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="wc-assign">
+            <span>{{ tw('wc_assigned') }}: <strong>{{ c.assigned_name or tw('wc_unassigned') }}</strong></span>
+            {% if not c.is_mine %}
+            <form method="POST" action="/department/women-cell/{{ c.id }}/take" class="wc-inline">
+                <input type="hidden" name="back" value="{{ flt }}">
+                <input type="hidden" name="mine" value="{{ '1' if mine else '' }}">
+                <button type="submit" class="wc-sbtn">{{ tw('wc_takeover') if c.assigned_name else tw('wc_take') }}</button>
+            </form>
+            {% endif %}
+        </div>
+
+        <div class="wc-grid">
+            <div><span class="wc-label">{{ tw('wc_platform') }}</span> {{ c.platform }}</div>
+            <div><span class="wc-label">{{ tw('wc_incident_date') }}</span> {{ c.inc_date or '-' }}</div>
+            <div><span class="wc-label">{{ tw('wc_accused') }}</span> {{ c.accused or '-' }}</div>
+            <div><span class="wc-label">{{ tw('wc_contact') }}</span>
+                {% if c.phone %}<a href="tel:{{ c.phone }}">{{ c.phone }}</a>{% else %}<em>{{ tw('wc_no_contact') }}</em>{% endif %}
+            </div>
+        </div>
+
+        <div class="wc-desc">{{ c.desc }}</div>
+
+        <div class="wc-label">{{ tw('wc_shots') }}</div>
+        {% if c.files %}
+            <div class="wc-shots">
+                {% for f in c.files %}
+                    <a href="/women/file/{{ f }}" target="_blank" rel="noopener">
+                        <img src="/women/file/{{ f }}" alt="screenshot">
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="wc-small" style="margin-bottom:12px">{{ tw('wc_no_shots') }}</div>
+        {% endif %}
+
+        <div class="wc-label">{{ tw('wc_thread') }}</div>
+        <div class="wc-thread">
+            {% for m in c.msgs %}
+                <div class="wc-msg {{ 'from-police' if m.sender == 'police' else 'from-citizen' }}">
+                    <div class="wc-msg-head">
+                        {{ tw('wc_from_' ~ m.sender) }}{% if m.who %} ({{ m.who }}){% endif %} · {{ m.time }}
+                    </div>
+                    <div>{{ m.body }}</div>
+                </div>
+            {% else %}
+                <div class="wc-small">{{ tw('wc_no_msgs') }}</div>
+            {% endfor %}
+        </div>
+
+        <form method="POST" action="/department/women-cell/{{ c.id }}/status" class="wc-form">
+            <input type="hidden" name="back" value="{{ flt }}">
+            <input type="hidden" name="mine" value="{{ '1' if mine else '' }}">
+            <select name="status">
+                {% for s in statuses %}
+                    <option value="{{ s }}" {{ 'selected' if s == c.status }}>{{ tw('st_' ~ s) }}</option>
+                {% endfor %}
+            </select>
+            <textarea name="message" rows="2" maxlength="1000" placeholder="{{ tw('wc_message') }}"></textarea>
+            <button type="submit">{{ tw('wc_update') }}</button>
+        </form>
+
+        <details class="wc-history">
+            <summary>🕘 {{ tw('wc_history') }} ({{ c.log|length }})</summary>
+            <ul>
+                {% for l in c.log %}
+                    <li><span class="wc-small">{{ l.time }}</span> · {{ l.text }}</li>
+                {% endfor %}
+            </ul>
+        </details>
+    </div>
+    {% endfor %}
+</div>
+
+<style>
+    .wc-wrap { max-width: 960px; margin: 24px auto; padding: 0 14px; box-sizing: border-box; }
+    .wc-sub { color: #555; margin: 0 0 6px; }
+    .wc-privacy { background: #eef6ff; border: 1px solid #b9d7f5; border-radius: 8px; padding: 8px 12px; }
+    .wc-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+    .wc-filters a { padding: 6px 14px; border: 1px solid #cfd4da; border-radius: 16px; text-decoration: none; color: #333; background: #fff; font-size: 14px; }
+    .wc-filters a.on { background: #b0124a; color: #fff; border-color: #b0124a; }
+
+    .wc-card { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+    .wc-card.wc-await { border-color: #b0124a; box-shadow: 0 0 0 2px rgba(176,18,74,.15); }
+    .wc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .wc-small { color: #777; font-size: 13px; }
+    .wc-badge { background: #eef1f5; border-radius: 12px; padding: 3px 12px; font-size: 13px; white-space: nowrap; }
+    .wc-flag { color: #b0124a; font-weight: 600; font-size: 13px; margin-top: 4px; }
+
+    .wc-assign { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; padding: 8px 12px; background: #f6f8fa; border-radius: 8px; }
+    .wc-inline { display: inline-block !important; margin: 0 !important; padding: 0 !important; width: auto !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+    .wc-sbtn { padding: 5px 12px !important; border: 1px solid #b0124a !important; border-radius: 6px !important; background: #fff !important; color: #b0124a !important; font-weight: 600; cursor: pointer; }
+
+    .wc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 16px; margin: 12px 0; }
+    .wc-label { display: block; font-size: 12px; color: #777; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 4px; }
+    .wc-desc { white-space: pre-wrap; background: #f6f8fa; border-radius: 8px; padding: 12px; margin: 8px 0 12px; line-height: 1.6; }
+    .wc-shots { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+    .wc-shots img { width: 110px; height: 110px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; }
+
+    .wc-thread { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 12px; }
+    .wc-msg { max-width: 85%; padding: 8px 12px; border-radius: 10px; line-height: 1.5; }
+    .wc-msg.from-police { align-self: flex-end; background: #fde8ef; }
+    .wc-msg.from-citizen { align-self: flex-start; background: #eef1f5; }
+    .wc-msg-head { font-size: 12px; color: #777; margin-bottom: 2px; }
+
+    .wc-form { display: flex !important; flex-direction: column !important; gap: 8px !important; width: 100% !important; max-width: none !important; margin: 8px 0 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+    .wc-form select, .wc-form textarea { display: block !important; width: 100% !important; box-sizing: border-box !important; padding: 10px !important; border: 1px solid #cfd4da !important; border-radius: 6px !important; font: inherit; background: #fff; }
+    .wc-form textarea { min-height: 60px; resize: vertical; }
+    .wc-form button { align-self: flex-start; padding: 9px 20px !important; border: 0 !important; border-radius: 6px !important; background: #b0124a !important; color: #fff !important; font-weight: 600; cursor: pointer; }
+
+    .wc-history { margin-top: 12px; }
+    .wc-history summary { cursor: pointer; color: #2563eb; font-size: 14px; }
+    .wc-history ul { margin: 8px 0 0 18px; padding: 0; font-size: 14px; line-height: 1.8; }
+</style>
+{% endblock %}

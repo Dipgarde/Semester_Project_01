@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% block title %}Live Map - D-ICERS{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+    .lm-wrap { padding: 0 30px 30px; }
+    #lmap { height: 68vh; min-height: 460px; border-radius: 12px; }
+    .lm-bar { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 10px 0; font-size: 14px; }
+    .lm-chip { border: 1px solid #cbd5e1; border-radius: 20px; padding: 5px 12px; cursor: pointer; background: #fff; font-size: 13px; }
+    .lm-chip.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .lm-legend span { margin-right: 14px; font-size: 13px; }
+    .lm-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; }
+    .lm-empty { display: none; background: #f1f5f9; border-radius: 10px; padding: 10px 14px; margin-bottom: 10px; color: #475569; }
+    .fc-pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45);
+              display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .fc-label { background: rgba(255,255,255,.92); border: none; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+                font-size: 11px; font-weight: 600; padding: 1px 6px; }
+    .map-lowzoom .fc-label { display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% set role = session.get('role') %}
+<div class="map-header">
+    <h1>{% if role == 'department' %}🗺️ {{ session.get('department') }} Live Map
+        {% elif role == 'admin' %}🗺️ District Live Map
+        {% else %}🗺️ My Reports Map{% endif %}</h1>
+    <p>
+        {% if role == 'department' %}Incidents reported by citizens for your department, at their exact live location, plus your facilities.
+        {% elif role == 'admin' %}Every reported incident at its live location, with all departments' facilities.
+        {% else %}The exact location of the incidents you reported, with the facilities nearby.{% endif %}
+    </p>
+</div>
+
+<div class="lm-wrap">
+    {% if role == 'admin' %}<div class="lm-bar" id="chips"></div>{% endif %}
+    <div class="lm-bar">
+        <div class="lm-legend">
+            <span><i class="lm-dot" style="background:#dc2626"></i>Critical</span>
+            <span><i class="lm-dot" style="background:#f97316"></i>High</span>
+            <span><i class="lm-dot" style="background:#eab308"></i>Medium</span>
+            <span><i class="lm-dot" style="background:#22c55e"></i>Low</span>
+            <span><i class="lm-dot" style="background:#9ca3af"></i>Resolved</span>
+        </div>
+        <label><input type="checkbox" id="showFac" checked> Show facilities</label>
+        <label><input type="checkbox" id="showResolved"> Include resolved</label>
+        <button type="button" class="mini-btn" onclick="myLocation()">📍 My location</button>
+        <strong id="lmCount"></strong>
+    </div>
+    <div class="lm-empty" id="lmEmpty">No incidents with a location yet. They appear here automatically when a citizen reports one.</div>
+    <div id="lmap"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const ROLE = {{ session.get('role') | tojson }};
+const DEPARTMENTS = {{ departments | tojson }};
+const DEPT_STYLE = {{ dept_style | tojson }};
+const COLORS = { Critical: "#dc2626", High: "#f97316", Medium: "#eab308", Low: "#22c55e" };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const icon = d => (DEPT_STYLE[d] || {}).icon || "🏢";
+
+// Generic start view (no fixed city). It zooms to the real data as soon as it loads.
+const map = L.map("lmap").setView([22.5, 79.0], 5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(map);
+const caseLayer = L.layerGroup().addTo(map);
+const facLayer = L.layerGroup().addTo(map);
+const zc = () => map.getContainer().classList.toggle("map-lowzoom", map.getZoom() < 14);
+map.on("zoomend", zc); zc();
+
+let incidents = [], facilities = [], filter = "", first = true, me = null;
+
+function ago(sec) {
+    const m = Math.floor(sec / 60);
+    if (m < 1) return "just now";
+    if (m < 60) return m + " min ago";
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + " h ago";
+    return Math.floor(h / 24) + " d ago";
+}
+
+function pinIcon(dept) {
+    const st = DEPT_STYLE[dept] || { icon: "🏢", color: "#475569" };
+    return L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15],
+        html: `<div class="fc-pin" style="background:${st.color}">${st.icon}</div>` });
+}
+
+function popup(i) {
+    const tasks = i.tasks.map(t => `${icon(t.department)} ${esc(t.department)}: <b>${esc(t.status)}</b>${t.team ? " · " + esc(t.team) : ""}`).join("<br>");
+    return `<b>${esc(i.ticket)}</b><br>${esc(i.category)} · ${esc(i.priority)} · ${ago(i.age_sec)}
+        <br>${esc(i.description)}<br>📍 ${esc(i.location)}
+        ${i.photo ? `<br><a href="${esc(i.photo)}" target="_blank"><img src="${esc(i.photo)}" style="width:110px;height:80px;object-fit:cover;border-radius:6px;margin-top:4px"></a>` : ""}
+        ${tasks ? "<hr style='margin:6px 0'>" + tasks : ""}
+        <br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}">🧭 Navigate</a>`;
+}
+
+function render() {
+    caseLayer.clearLayers();
+    facLayer.clearLayers();
+    const pts = [];
+    const shown = incidents.filter(i =>
+        ($("showResolved").checked || i.status !== "Resolved") &&
+        (!filter || i.tasks.some(t => t.department === filter)));
+
+    shown.forEach(i => {
+        const color = i.status === "Resolved" ? "#9ca3af" : COLORS[i.priority];
+        L.circleMarker([i.lat, i.lng], { radius: i.priority === "Critical" ? 12 : 9, color: "#fff", weight: 2,
+            fillColor: color, fillOpacity: 0.95 }).addTo(caseLayer).bindPopup(popup(i));
+        pts.push([i.lat, i.lng]);
+    });
+
+    if ($("showFac").checked) {
+        facilities.filter(f => !filter || f.department === filter).forEach(f => {
+            L.marker([f.lat, f.lng], { icon: pinIcon(f.department) }).addTo(facLayer)
+                .bindPopup(`<b>${esc(f.name)}</b><br>${esc(f.type)} · ${esc(f.department)}${f.phone ? "<br>📞 " + esc(f.phone) : ""}${f.capacity != null ? "<br>👥 Capacity: " + f.capacity : ""}
+                    <br><a target="_blank" href="https://www.google.com/maps/dir/?api=1&destination=${f.lat},${f.lng}">🧭 Navigate</a>`)
+                .bindTooltip(f.name, { permanent: true, direction: "bottom", offset: [0, 12], className: "fc-label" });
+            pts.push([f.lat, f.lng]);
+        });
+    }
+
+    $("lmCount").textContent = shown.length + " incident" + (shown.length === 1 ? "" : "s") + " on map";
+    $("lmEmpty").style.display = incidents.length ? "none" : "block";
+    if (first && pts.length) {
+        map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 15 });
+        first = false;
+    }
+}
+
+function renderChips() {
+    const box = $("chips");
+    if (!box) return;
+    box.innerHTML = `<span class="lm-chip ${filter === "" ? "active" : ""}" data-dept="">All departments</span>` +
+        DEPARTMENTS.map(d => `<span class="lm-chip ${filter === d ? "active" : ""}" data-dept="${esc(d)}">${icon(d)} ${esc(d)}</span>`).join("");
+}
+if ($("chips")) {
+    $("chips").addEventListener("click", e => {
+        const c = e.target.closest(".lm-chip");
+        if (c) { filter = c.dataset.dept; renderChips(); render(); }
+    });
+}
+$("showFac").onchange = $("showResolved").onchange = render;
+
+function myLocation() {
+    if (!navigator.geolocation) { alert("GPS not supported in this browser."); return; }
+    navigator.geolocation.getCurrentPosition(pos => {
+        const ll = [pos.coords.latitude, pos.coords.longitude];
+        if (me) map.removeLayer(me);
+        me = L.circleMarker(ll, { radius: 8, color: "#fff", weight: 3, fillColor: "#2563eb", fillOpacity: 1 })
+            .addTo(map).bindTooltip("You are here", { permanent: true, direction: "top", className: "fc-label" });
+        map.setView(ll, 15);
+        first = false;
+    }, () => alert("Location blocked. Allow location access in your browser."), { enableHighAccuracy: true, timeout: 10000 });
+}
+
+async function load() {
+    const res = await fetch("/api/live-map");
+    if (!res.ok) return;
+    const data = await res.json();
+    incidents = data.incidents;
+    facilities = data.facilities;
+    render();
+}
+
+renderChips();
+load();
+setInterval(load, 10000);
+</script>
+{% endblock %}

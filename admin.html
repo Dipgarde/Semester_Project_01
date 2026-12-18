@@ -1,0 +1,636 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Panel - D-ICERS{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+    .ap-sec { display: none; }
+    .ap-sec.show { display: block; }
+    .ap-in { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .ap-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+    .ap-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-top: 14px; }
+    .ap-card summary { cursor: pointer; font-weight: 600; }
+    .ap-muted { color: #64748b; font-size: 13px; }
+    .ap-tag { display: inline-block; background: #eef2ff; color: #3730a3; border-radius: 10px; padding: 1px 8px; font-size: 12px; }
+    .ap-toast { position: fixed; bottom: 24px; right: 24px; background: #0f172a; color: #fff; padding: 10px 16px;
+                border-radius: 8px; display: none; z-index: 9999; }
+    #shMap { height: 380px; border-radius: 10px; margin-top: 10px; }
+    dialog.ap-dlg { border: none; border-radius: 14px; padding: 20px 24px; max-width: 560px; width: 92%; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+    dialog.ap-dlg::backdrop { background: rgba(15, 23, 42, .5); }
+    .fc-pin { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45);
+              display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .fc-label { background: rgba(255,255,255,.92); border: none; box-shadow: 0 1px 3px rgba(0,0,0,.3);
+                font-size: 11px; font-weight: 600; padding: 1px 6px; }
+    .map-lowzoom .fc-label { display: none; }
+    .ap-set-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 12px 0; }
+    .ap-set-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="admin-layout">
+
+    <aside class="admin-sidebar">
+        <div class="admin-sidebar-title">ADMIN PANEL</div>
+        <a href="#reports" data-sec="reports" class="admin-nav-item admin-nav-active">📋 Manage Reports</a>
+        <a href="#users" data-sec="users" class="admin-nav-item">👥 Manage Users</a>
+        <a href="#resources" data-sec="resources" class="admin-nav-item">🚑 Manage Resources</a>
+        <a href="#shelters" data-sec="shelters" class="admin-nav-item">🏠 Manage Shelters</a>
+        <a href="#volunteers" data-sec="volunteers" class="admin-nav-item">🙋 Manage Volunteers</a>
+        <a href="#settings" data-sec="settings" class="admin-nav-item">⚙️ System Settings</a>
+        <a href="/admin/alerts" class="admin-nav-item">📢 Broadcast Alerts</a>
+        <a href="/dashboard" class="admin-nav-item">🛰️ Command Center</a>
+    </aside>
+
+    <main class="admin-main">
+
+        <!-- ================= REPORTS ================= -->
+        <section id="sec-reports" class="ap-sec show">
+            <div class="admin-header-row">
+                <h1>Manage Reports</h1>
+                <div class="admin-filters">
+                    <select id="rPrio" class="admin-select">
+                        <option value="">All Severity</option><option>Critical</option><option>High</option>
+                        <option>Medium</option><option>Low</option>
+                    </select>
+                    <select id="rStatus" class="admin-select">
+                        <option value="">All Status</option><option>Active</option><option>Resolved</option>
+                    </select>
+                    <input type="text" id="rSearch" class="admin-search" placeholder="🔍 Search reports...">
+                </div>
+            </div>
+            <table class="dash-table admin-table">
+                <thead><tr><th><input type="checkbox" id="rAll"></th><th>Ticket</th><th>Description</th><th>Location</th>
+                    <th>Severity</th><th>Status</th><th>Reported</th><th>Actions</th></tr></thead>
+                <tbody id="rBody"></tbody>
+            </table>
+            <div class="admin-bulk-bar">
+                <span id="rCount">0 reports total</span>
+                <div style="display:flex; gap:8px; flex-wrap:wrap">
+                    <button class="qa-btn qa-outline" onclick="exportCsv()">Export Selected</button>
+                    <button class="qa-btn qa-outline" onclick="bulkResolve()">Resolve Selected</button>
+                    <button class="qa-btn qa-outline" onclick="bulkDelete()">Delete Selected</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= USERS ================= -->
+        <section id="sec-users" class="ap-sec">
+            <div class="admin-header-row">
+                <h1>Manage Users</h1>
+                <div class="admin-filters">
+                    <select id="uRoleF" class="admin-select">
+                        <option value="">All Roles</option><option value="user">Citizens</option>
+                        <option value="department">Department officers</option><option value="admin">Admins</option>
+                    </select>
+                    <input type="text" id="uSearch" class="admin-search" placeholder="🔍 Search users...">
+                </div>
+            </div>
+            <table class="dash-table admin-table">
+                <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Department</th><th>Reports</th><th>Joined</th><th>Actions</th></tr></thead>
+                <tbody id="uBody"></tbody>
+            </table>
+            <details class="ap-card">
+                <summary>➕ Add a user (e.g. a department officer)</summary>
+                <div class="ap-form">
+                    <input id="nuName" class="ap-in" placeholder="Full name">
+                    <input id="nuEmail" class="ap-in" type="email" placeholder="Email">
+                    <input id="nuPass" class="ap-in" type="password" placeholder="Password (min 6)">
+                    <select id="nuRole" class="admin-select" onchange="$('nuDept').disabled = this.value !== 'department'">
+                        <option value="user">Citizen</option><option value="department">Department officer</option><option value="admin">Admin</option>
+                    </select>
+                    <select id="nuDept" class="admin-select" disabled></select>
+                    <button class="mini-btn" onclick="addUser()">Create user</button>
+                </div>
+            </details>
+        </section>
+
+        <!-- ================= RESOURCES ================= -->
+        <section id="sec-resources" class="ap-sec">
+            <div class="admin-header-row">
+                <h1>Manage Resources</h1>
+                <div class="admin-filters"><select id="rsDept" class="admin-select"></select></div>
+            </div>
+            <table class="dash-table admin-table">
+                <thead><tr><th>Department</th><th>Resource</th><th>Available</th><th>Total</th><th>Note</th><th>Actions</th></tr></thead>
+                <tbody id="rsBody"></tbody>
+            </table>
+            <details class="ap-card">
+                <summary>➕ Add a resource</summary>
+                <div class="ap-form">
+                    <select id="arDept" class="admin-select"></select>
+                    <input id="arIcon" class="ap-in" style="width:70px" placeholder="Icon 🚑" maxlength="8">
+                    <input id="arName" class="ap-in" placeholder="Name (e.g. Ambulances)">
+                    <input id="arTotal" class="ap-in" type="number" min="0" placeholder="Total" style="width:100px">
+                    <input id="arAvail" class="ap-in" type="number" min="0" placeholder="Available" style="width:110px">
+                    <button class="mini-btn" onclick="addResource()">Add resource</button>
+                </div>
+            </details>
+        </section>
+
+        <!-- ================= SHELTERS / FACILITIES ================= -->
+        <section id="sec-shelters" class="ap-sec">
+            <div class="admin-header-row">
+                <h1>Manage Shelters</h1>
+                <div class="admin-filters"><select id="shDept" class="admin-select"></select></div>
+            </div>
+            <p class="ap-muted">Stations, hospitals, relief shelters and other facilities of every department. Departments can also manage their own from their dashboard.</p>
+            <div id="shMap"></div>
+            <table class="dash-table admin-table" style="margin-top:14px">
+                <thead><tr><th>Name</th><th>Department</th><th>Type</th><th>Phone</th><th>Capacity</th><th>Actions</th></tr></thead>
+                <tbody id="shBody"></tbody>
+            </table>
+            <details class="ap-card">
+                <summary>➕ Add a facility</summary>
+                <p class="ap-muted" style="margin:8px 0 0">Click on the map above to place the pin (drag to adjust), then fill the details.</p>
+                <div class="ap-form">
+                    <select id="afDept" class="admin-select" onchange="fillTypes()"></select>
+                    <select id="afType" class="admin-select"></select>
+                    <input id="afName" class="ap-in" placeholder="Name" style="min-width:220px">
+                    <input id="afPhone" class="ap-in" placeholder="Phone" style="width:150px">
+                    <input id="afCap" class="ap-in" type="number" min="0" placeholder="Capacity" style="width:110px">
+                    <input id="afNote" class="ap-in" placeholder="Note (optional)" style="min-width:180px">
+                </div>
+                <div class="ap-form">
+                    <button class="mini-btn" onclick="afGps()">📍 Use my current location</button>
+                    <span id="afLoc" class="ap-muted">No location selected</span>
+                    <button class="mini-btn" onclick="addFacility()">Save facility</button>
+                </div>
+            </details>
+        </section>
+
+        <!-- ================= VOLUNTEERS ================= -->
+        <section id="sec-volunteers" class="ap-sec">
+            <div class="admin-header-row">
+                <h1>Manage Volunteers</h1>
+                <div class="admin-filters">
+                    <select id="vDept" class="admin-select"></select>
+                    <select id="vStatus" class="admin-select">
+                        <option value="">All Status</option><option>Pending</option><option>Approved</option><option>Rejected</option>
+                    </select>
+                    <input type="text" id="vSearch" class="admin-search" placeholder="🔍 Search volunteers...">
+                </div>
+            </div>
+            <table class="dash-table admin-table">
+                <thead><tr><th>Volunteer</th><th>Department</th><th>Area / Skills</th><th>Availability</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="vBody"></tbody>
+            </table>
+            <div class="admin-bulk-bar"><span id="vCount">0 volunteers</span></div>
+        </section>
+
+        <!-- ================= SETTINGS ================= -->
+        <section id="sec-settings" class="ap-sec">
+            <div class="admin-header-row"><h1>System Settings</h1></div>
+
+            <div class="ap-card">
+                <h3 style="margin-top:0">⏱ Response time targets (SLA, in minutes)</h3>
+                <p class="ap-muted">Applies to new reports. A department task becomes "SLA breached" when this time passes.</p>
+                <div class="ap-set-grid">
+                    <label>Critical <input class="ap-in ap-set" data-key="sla_critical" type="number" min="1"></label>
+                    <label>High <input class="ap-in ap-set" data-key="sla_high" type="number" min="1"></label>
+                    <label>Medium <input class="ap-in ap-set" data-key="sla_medium" type="number" min="1"></label>
+                    <label>Low <input class="ap-in ap-set" data-key="sla_low" type="number" min="1"></label>
+                </div>
+            </div>
+
+            <div class="ap-card">
+                <h3 style="margin-top:0">🧩 Duplicate report detection</h3>
+                <p class="ap-muted">A new report of the same type within this distance and time of an open incident is linked to it instead of creating new tasks.</p>
+                <div class="ap-set-grid">
+                    <label>Radius (meters, 50 - 5000) <input class="ap-in ap-set" data-key="dup_radius_m" type="number" min="50" max="5000"></label>
+                    <label>Time window (hours, 1 - 72) <input class="ap-in ap-set" data-key="dup_window_hours" type="number" min="1" max="72"></label>
+                </div>
+            </div>
+
+            <div class="ap-card">
+                <h3 style="margin-top:0">📢 District announcement</h3>
+                <p class="ap-muted">Shown as a banner on every citizen's dashboard. Leave empty to hide it.</p>
+                <textarea class="ap-in ap-set" data-key="announcement" rows="3" maxlength="300" style="width:100%"
+                          placeholder="e.g. Heavy rain expected tonight. Avoid low-lying areas."></textarea>
+            </div>
+
+            <div style="margin-top:16px"><button class="qa-btn qa-blue" onclick="saveSettings()">💾 Save settings</button></div>
+        </section>
+
+    </main>
+</div>
+
+<dialog id="dlg" class="ap-dlg"></dialog>
+<div id="toast" class="ap-toast"></div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+const DEPARTMENTS = {{ departments | tojson }};
+const DEPT_STYLE = {{ dept_style | tojson }};
+const FTYPES = {{ ftypes | tojson }};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const icon = d => (DEPT_STYLE[d] || {}).icon || "🏢";
+const prioClass = p => p === "Critical" || p === "High" ? "high" : (p === "Medium" ? "medium" : "low");
+const deptOptions = (sel, withAll) => (withAll ? `<option value="">${withAll}</option>` : "") +
+    DEPARTMENTS.map(d => `<option ${d === sel ? "selected" : ""}>${esc(d)}</option>`).join("");
+
+function toast(msg) {
+    const t = $("toast");
+    t.textContent = msg; t.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.style.display = "none", 2500);
+}
+
+async function post(url, data) {
+    const fd = new FormData();
+    Object.entries(data || {}).forEach(([k, v]) => fd.append(k, v ?? ""));
+    const r = await fetch(url, { method: "POST", body: fd });
+    if (!r.ok) { alert(await r.text()); return false; }
+    return true;
+}
+
+function ago(sec) {
+    const m = Math.floor(sec / 60);
+    if (m < 1) return "just now";
+    if (m < 60) return m + " min ago";
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + (h === 1 ? " hour" : " hours") + " ago";
+    const d = Math.floor(h / 24);
+    return d + (d === 1 ? " day" : " days") + " ago";
+}
+
+// ================= Navigation =================
+const loaders = { reports: loadReports, users: loadUsers, resources: loadResources,
+                  shelters: loadShelters, volunteers: loadVolunteers, settings: loadSettings };
+let current = "reports";
+
+function show(sec) {
+    if (!loaders[sec]) sec = "reports";
+    current = sec;
+    document.querySelectorAll(".ap-sec").forEach(s => s.classList.toggle("show", s.id === "sec-" + sec));
+    document.querySelectorAll("[data-sec]").forEach(a => a.classList.toggle("admin-nav-active", a.dataset.sec === sec));
+    history.replaceState(null, "", "#" + sec);
+    loaders[sec]();
+    if (sec === "shelters") setTimeout(() => shMap.invalidateSize(), 60);
+}
+document.querySelectorAll("[data-sec]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); show(a.dataset.sec); }));
+
+// ================= REPORTS =================
+let incidents = [];
+const selected = new Set();
+
+async function loadReports() {
+    const r = await fetch("/admin/api/incidents");
+    if (!r.ok) return;
+    incidents = (await r.json()).incidents;
+    renderReports();
+}
+
+function reportsFiltered() {
+    const p = $("rPrio").value, s = $("rStatus").value, q = $("rSearch").value.toLowerCase();
+    return incidents.filter(i =>
+        (!p || i.priority === p) &&
+        (!s || (s === "Resolved" ? i.status === "Resolved" : i.status !== "Resolved")) &&
+        (!q || [i.ticket, i.description, i.location, i.reporter, i.category].join(" ").toLowerCase().includes(q)));
+}
+
+function renderReports() {
+    const list = reportsFiltered();
+    $("rBody").innerHTML = list.map(i => {
+        const done = i.status === "Resolved";
+        return `<tr>
+            <td><input type="checkbox" class="rSel" data-id="${i.id}" ${selected.has(i.id) ? "checked" : ""}></td>
+            <td>${esc(i.ticket)}</td>
+            <td>${esc(i.description)} ${i.photo ? "📸" : ""}<br><small>${esc(i.category)}${i.duplicate_of ? " · ↳ duplicate of " + esc(i.duplicate_of) : ""}</small></td>
+            <td>${esc(i.location)}</td>
+            <td><span class="badge badge-${prioClass(i.priority)}">${esc(i.priority)}</span></td>
+            <td><span class="status status-${done ? "resolved" : "active"}">${done ? "Resolved" : "Active"}</span></td>
+            <td>${ago(i.age_sec)}</td>
+            <td class="admin-actions">
+                <button class="mini-btn" onclick="viewIncident(${i.id})">👁 View</button>
+                ${done ? '<button class="mini-btn" disabled>✔ Resolved</button>'
+                       : `<button class="mini-btn" onclick="resolveIncident(${i.id})">✔ Resolve</button>`}
+                <button class="mini-btn mini-btn-danger" onclick="deleteIncident(${i.id})">🗑</button>
+            </td></tr>`;
+    }).join("") || '<tr><td colspan="8">No reports found.</td></tr>';
+    $("rCount").textContent = list.length + " reports total" + (selected.size ? " · " + selected.size + " selected" : "");
+    $("rAll").checked = list.length > 0 && list.every(i => selected.has(i.id));
+}
+
+$("rBody").addEventListener("change", e => {
+    if (!e.target.classList.contains("rSel")) return;
+    const id = Number(e.target.dataset.id);
+    e.target.checked ? selected.add(id) : selected.delete(id);
+    renderReports();
+});
+$("rAll").addEventListener("change", e => {
+    reportsFiltered().forEach(i => e.target.checked ? selected.add(i.id) : selected.delete(i.id));
+    renderReports();
+});
+["rPrio", "rStatus"].forEach(id => $(id).onchange = renderReports);
+$("rSearch").oninput = renderReports;
+
+async function resolveIncident(id) {
+    if (!confirm("Close this incident for all departments?")) return;
+    if (await post(`/admin/incident/${id}/resolve`)) { toast("Incident resolved"); loadReports(); }
+}
+async function deleteIncident(id) {
+    if (!confirm("Delete this report permanently (including linked duplicate reports and photos)?")) return;
+    if (await post(`/admin/incident/${id}/delete`)) { selected.delete(id); toast("Report deleted"); loadReports(); }
+}
+async function bulkResolve() {
+    const ids = [...selected].filter(id => { const i = incidents.find(x => x.id === id); return i && i.status !== "Resolved"; });
+    if (!ids.length) { alert("Select at least one open report."); return; }
+    if (!confirm("Resolve " + ids.length + " selected report(s)?")) return;
+    for (const id of ids) await post(`/admin/incident/${id}/resolve`);
+    toast("Resolved " + ids.length + " report(s)"); loadReports();
+}
+async function bulkDelete() {
+    const ids = [...selected];
+    if (!ids.length) { alert("Select at least one report."); return; }
+    if (!confirm("Permanently delete " + ids.length + " selected report(s)?")) return;
+    for (const id of ids) { await post(`/admin/incident/${id}/delete`); selected.delete(id); }
+    toast("Deleted " + ids.length + " report(s)"); loadReports();
+}
+
+function exportCsv() {
+    const list = selected.size ? incidents.filter(i => selected.has(i.id)) : reportsFiltered();
+    if (!list.length) { alert("Nothing to export."); return; }
+    const head = ["Ticket", "Category", "Description", "Location", "Latitude", "Longitude", "Priority", "Status", "Reporter", "Reported", "Departments"];
+    const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    const rows = list.map(i => [i.ticket, i.category, i.description, i.location, i.lat, i.lng, i.priority, i.status,
+        i.reporter, i.created, i.tasks.map(t => t.department + ": " + t.status).join("; ")].map(q).join(","));
+    const blob = new Blob(["\ufeff" + [head.map(q).join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "reports-" + new Date().toISOString().slice(0, 10) + ".csv";
+    a.click();
+    toast("Exported " + list.length + " report(s)");
+}
+
+function viewIncident(id) {
+    const i = incidents.find(x => x.id === id);
+    if (!i) return;
+    const used = i.tasks.map(t => t.department);
+    const free = DEPARTMENTS.filter(d => !used.includes(d));
+    $("dlg").innerHTML = `
+        <h2 style="margin-top:0">${esc(i.ticket)}</h2>
+        <p><span class="badge badge-${prioClass(i.priority)}">${esc(i.priority)}</span> ${esc(i.category)}</p>
+        <p>${esc(i.description)}</p>
+        <p class="ap-muted">📍 ${esc(i.location)} · 👤 ${esc(i.reporter)} · 🕒 ${esc(i.created)}
+            ${i.lat != null ? ` · <a target="_blank" href="https://www.google.com/maps?q=${i.lat},${i.lng}">Open in Google Maps</a>` : ""}</p>
+        ${i.duplicate_of ? `<p class="ap-muted">↳ Duplicate of ${esc(i.duplicate_of)}</p>` : ""}
+        ${i.photo ? `<a href="${esc(i.photo)}" target="_blank"><img src="${esc(i.photo)}" style="max-width:100%; max-height:220px; border-radius:8px"></a>` : ""}
+        <h3>Department status</h3>
+        ${i.tasks.map(t => `<div style="padding:4px 0">${icon(t.department)} <b>${esc(t.department)}</b>:
+            <span class="status status-${t.status === "Resolved" ? "resolved" : "active"}">${esc(t.status)}</span>
+            ${t.team ? " · 👥 " + esc(t.team) : ""}${t.outcome ? " · ✅ " + esc(t.outcome) : ""}</div>`).join("") || "<p class='ap-muted'>No department tasks.</p>"}
+        ${free.length ? `<div class="ap-form"><select id="dlgDept" class="admin-select">${free.map(d => `<option>${esc(d)}</option>`).join("")}</select>
+            <button class="mini-btn" onclick="addDept(${i.id})">➕ Add department</button></div>` : ""}
+        <div style="text-align:right; margin-top:10px"><button class="mini-btn" onclick="$('dlg').close()">Close</button></div>`;
+    $("dlg").showModal();
+}
+async function addDept(id) {
+    if (await post(`/admin/incident/${id}/add-department`, { department: $("dlgDept").value })) {
+        $("dlg").close(); toast("Department added"); loadReports();
+    }
+}
+
+// ================= USERS =================
+let users = [];
+
+async function loadUsers() {
+    $("nuDept").innerHTML = deptOptions();
+    const r = await fetch("/admin/api/users");
+    if (!r.ok) return;
+    users = (await r.json()).users;
+    renderUsers();
+}
+
+function renderUsers() {
+    const f = $("uRoleF").value, q = $("uSearch").value.toLowerCase();
+    const list = users.filter(u => (!f || u.role === f) && (!q || (u.name + " " + u.email).toLowerCase().includes(q)));
+    $("uBody").innerHTML = list.map(u => u.me ? `<tr>
+            <td>${esc(u.name)} <span class="ap-tag">you</span></td><td>${esc(u.email)}</td>
+            <td>${esc(u.role)}</td><td>${esc(u.department || "-")}</td><td>${u.reports}</td><td>${esc(u.joined)}</td><td>—</td></tr>` : `<tr>
+            <td>${esc(u.name)}</td><td>${esc(u.email)}</td>
+            <td><select id="ur-${u.id}" class="admin-select" onchange="$('ud-${u.id}').disabled = this.value !== 'department'">
+                ${["user", "department", "admin"].map(r => `<option value="${r}" ${u.role === r ? "selected" : ""}>${r}</option>`).join("")}</select></td>
+            <td><select id="ud-${u.id}" class="admin-select" ${u.role === "department" ? "" : "disabled"}>${deptOptions(u.department)}</select></td>
+            <td>${u.reports}</td><td>${esc(u.joined)}</td>
+            <td class="admin-actions"><button class="mini-btn" onclick="saveUser(${u.id})">💾 Save</button>
+                <button class="mini-btn mini-btn-danger" onclick="deleteUser(${u.id})">🗑</button></td></tr>`
+    ).join("") || '<tr><td colspan="7">No users found.</td></tr>';
+}
+$("uRoleF").onchange = renderUsers;
+$("uSearch").oninput = renderUsers;
+
+async function saveUser(id) {
+    if (await post(`/admin/user/${id}/role`, { role: $("ur-" + id).value, department: $("ud-" + id).value })) {
+        toast("User updated. Changes apply at their next login."); loadUsers();
+    }
+}
+async function deleteUser(id) {
+    if (!confirm("Delete this user? Their reports stay, but will show 'Deleted user'.")) return;
+    if (await post(`/admin/user/${id}/delete`)) { toast("User deleted"); loadUsers(); }
+}
+async function addUser() {
+    const ok = await post("/admin/user/add", { name: $("nuName").value, email: $("nuEmail").value,
+        password: $("nuPass").value, role: $("nuRole").value, department: $("nuDept").value });
+    if (ok) { ["nuName", "nuEmail", "nuPass"].forEach(id => $(id).value = ""); toast("User created"); loadUsers(); }
+}
+
+// ================= RESOURCES =================
+let resGroups = [];
+
+async function loadResources() {
+    if (!$("rsDept").options.length) {
+        $("rsDept").innerHTML = deptOptions("", "All Departments");
+        $("arDept").innerHTML = deptOptions();
+        $("rsDept").onchange = renderResources;
+    }
+    const r = await fetch("/api/resources");
+    if (!r.ok) return;
+    resGroups = (await r.json()).departments;
+    renderResources();
+}
+
+function renderResources() {
+    const d = $("rsDept").value;
+    const rows = [];
+    resGroups.filter(g => !d || g.department === d).forEach(g => g.items.filter(it => !it.readonly).forEach(it => rows.push(`<tr>
+        <td>${icon(g.department)} ${esc(g.department)}</td>
+        <td>${esc(it.icon)} ${esc(it.name)}</td>
+        <td><input id="ra-${it.id}" class="ap-in" type="number" min="0" value="${it.available}" style="width:90px"></td>
+        <td><input id="rt-${it.id}" class="ap-in" type="number" min="0" value="${it.total}" style="width:90px"></td>
+        <td><input id="rn-${it.id}" class="ap-in" value="${esc(it.note)}" maxlength="200" style="width:100%; min-width:140px"></td>
+        <td class="admin-actions"><button class="mini-btn" onclick="saveResource(${it.id})">💾 Save</button>
+            <button class="mini-btn mini-btn-danger" onclick="deleteResource(${it.id})">🗑</button></td></tr>`)));
+    $("rsBody").innerHTML = rows.join("") || '<tr><td colspan="6">No resources.</td></tr>';
+}
+async function saveResource(id) {
+    if (await post(`/department/resource/${id}/update`,
+        { available: $("ra-" + id).value, total: $("rt-" + id).value, note: $("rn-" + id).value })) {
+        toast("Saved"); loadResources();
+    }
+}
+async function deleteResource(id) {
+    if (!confirm("Delete this resource?")) return;
+    if (await post(`/admin/resource/${id}/delete`)) { toast("Resource deleted"); loadResources(); }
+}
+async function addResource() {
+    const ok = await post("/admin/resource/add", { department: $("arDept").value, icon: $("arIcon").value,
+        name: $("arName").value, total: $("arTotal").value, available: $("arAvail").value });
+    if (ok) { ["arIcon", "arName", "arTotal", "arAvail"].forEach(id => $(id).value = ""); toast("Resource added"); loadResources(); }
+}
+
+// ================= SHELTERS / FACILITIES =================
+// Generic start view (no fixed city). It zooms to the real facilities once they load.
+const shMap = L.map("shMap").setView([22.5, 79.0], 5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(shMap);
+const shLayer = L.layerGroup().addTo(shMap);
+const shZoom = () => shMap.getContainer().classList.toggle("map-lowzoom", shMap.getZoom() < 14);
+shMap.on("zoomend", shZoom); shZoom();
+
+let facs = [], tmp = null, tmpLat = null, tmpLng = null, shFirst = true;
+
+function pinIcon(dept) {
+    const st = DEPT_STYLE[dept] || { icon: "🏢", color: "#475569" };
+    return L.divIcon({ className: "", iconSize: [30, 30], iconAnchor: [15, 15],
+        html: `<div class="fc-pin" style="background:${st.color}">${st.icon}</div>` });
+}
+
+function fillTypes() {
+    $("afType").innerHTML = (FTYPES[$("afDept").value] || []).map(t => `<option>${esc(t)}</option>`).join("");
+}
+
+async function loadShelters() {
+    if (!$("shDept").options.length) {
+        $("shDept").innerHTML = deptOptions("", "All Departments");
+        $("afDept").innerHTML = deptOptions();
+        $("shDept").onchange = renderShelters;
+        fillTypes();
+    }
+    const r = await fetch("/api/facilities");
+    if (!r.ok) return;
+    facs = (await r.json()).facilities;
+    renderShelters();
+}
+
+function renderShelters() {
+    const d = $("shDept").value;
+    const list = facs.filter(f => !d || f.department === d);
+    shLayer.clearLayers();
+    const pts = [];
+    list.forEach(f => {
+        L.marker([f.lat, f.lng], { icon: pinIcon(f.department) }).addTo(shLayer)
+            .bindPopup(`<b>${esc(f.name)}</b><br>${esc(f.type)} · ${esc(f.department)}${f.phone ? "<br>📞 " + esc(f.phone) : ""}${f.capacity != null ? "<br>👥 " + f.capacity : ""}`)
+            .bindTooltip(f.name, { permanent: true, direction: "bottom", offset: [0, 12], className: "fc-label" });
+        pts.push([f.lat, f.lng]);
+    });
+    if (shFirst && pts.length) { shMap.fitBounds(L.latLngBounds(pts).pad(0.2), { maxZoom: 14 }); shFirst = false; }
+    $("shBody").innerHTML = list.map(f => `<tr>
+        <td>${icon(f.department)} ${esc(f.name)}${f.note ? `<br><small>📝 ${esc(f.note)}</small>` : ""}</td>
+        <td>${esc(f.department)}</td><td>${esc(f.type)}</td><td>${esc(f.phone || "-")}</td>
+        <td>${f.capacity != null ? f.capacity : "-"}</td>
+        <td class="admin-actions"><button class="mini-btn" onclick="shShow(${f.id})">📍 Show</button>
+            <button class="mini-btn mini-btn-danger" onclick="deleteFacility(${f.id})">🗑</button></td></tr>`
+    ).join("") || '<tr><td colspan="6">No facilities added yet.</td></tr>';
+}
+function shShow(id) {
+    const f = facs.find(x => x.id === id);
+    if (f) { window.scrollTo({ top: 0, behavior: "smooth" }); shMap.flyTo([f.lat, f.lng], 16); }
+}
+async function deleteFacility(id) {
+    if (!confirm("Delete this facility?")) return;
+    if (await post(`/department/facility/${id}/delete`)) { toast("Facility deleted"); loadShelters(); }
+}
+
+function setTmp(lat, lng) {
+    tmpLat = lat; tmpLng = lng;
+    if (!tmp) {
+        tmp = L.marker([lat, lng], { draggable: true }).addTo(shMap);
+        tmp.on("dragend", () => { const p = tmp.getLatLng(); setTmp(p.lat, p.lng); });
+    } else { tmp.setLatLng([lat, lng]); }
+    $("afLoc").textContent = "📍 " + lat.toFixed(5) + ", " + lng.toFixed(5);
+}
+shMap.on("click", e => setTmp(e.latlng.lat, e.latlng.lng));
+
+function afGps() {
+    if (!navigator.geolocation) { alert("GPS not supported in this browser."); return; }
+    navigator.geolocation.getCurrentPosition(
+        pos => { setTmp(pos.coords.latitude, pos.coords.longitude); shMap.setView([pos.coords.latitude, pos.coords.longitude], 16); },
+        () => alert("Location blocked. Click on the map to place the pin instead."), { enableHighAccuracy: true, timeout: 10000 });
+}
+
+async function addFacility() {
+    if (tmpLat === null) { alert("Click on the map to place the facility first."); return; }
+    const ok = await post("/department/facility/add", { department: $("afDept").value, ftype: $("afType").value,
+        name: $("afName").value, phone: $("afPhone").value, capacity: $("afCap").value, note: $("afNote").value,
+        lat: tmpLat, lng: tmpLng });
+    if (ok) {
+        ["afName", "afPhone", "afCap", "afNote"].forEach(id => $(id).value = "");
+        if (tmp) { shMap.removeLayer(tmp); tmp = null; tmpLat = tmpLng = null; }
+        $("afLoc").textContent = "✅ Saved. Add another one or continue.";
+        toast("Facility added"); loadShelters();
+    }
+}
+
+// ================= VOLUNTEERS =================
+let vols = [];
+
+async function loadVolunteers() {
+    if (!$("vDept").options.length) {
+        $("vDept").innerHTML = deptOptions("", "All Departments");
+        $("vDept").onchange = $("vStatus").onchange = renderVolunteers;
+        $("vSearch").oninput = renderVolunteers;
+    }
+    const r = await fetch("/admin/api/volunteers");
+    if (!r.ok) return;
+    vols = (await r.json()).volunteers;
+    renderVolunteers();
+}
+
+function renderVolunteers() {
+    const d = $("vDept").value, s = $("vStatus").value, q = $("vSearch").value.toLowerCase();
+    const list = vols.filter(v => (!d || v.department === d) && (!s || v.status === s) &&
+        (!q || [v.name, v.email, v.phone, v.skills, v.area].join(" ").toLowerCase().includes(q)));
+    $("vBody").innerHTML = list.map(v => `<tr>
+        <td>${esc(v.name)}<br><small>${esc(v.email)} · <a href="tel:${esc(v.phone)}">${esc(v.phone)}</a></small></td>
+        <td>${icon(v.department)} ${esc(v.department)}</td>
+        <td>${esc(v.area)}<br><small>${esc(v.skills)}${v.message ? " · 💬 " + esc(v.message) : ""}</small></td>
+        <td>${esc(v.availability)}<br><small>${esc(v.created)}</small></td>
+        <td><span class="status status-${v.status === "Approved" ? "resolved" : "active"}">${esc(v.status)}</span></td>
+        <td class="admin-actions">
+            ${v.status !== "Approved" ? `<button class="mini-btn" onclick="setVol(${v.id}, 'Approved')">✅</button>` : ""}
+            ${v.status !== "Rejected" ? `<button class="mini-btn" onclick="setVol(${v.id}, 'Rejected')">✖</button>` : ""}
+            <button class="mini-btn mini-btn-danger" onclick="deleteVol(${v.id})">🗑</button></td></tr>`
+    ).join("") || '<tr><td colspan="6">No volunteers found.</td></tr>';
+    $("vCount").textContent = list.length + " volunteers";
+}
+async function setVol(id, status) {
+    if (await post(`/admin/volunteer/${id}/status`, { status })) { toast("Volunteer " + status.toLowerCase()); loadVolunteers(); }
+}
+async function deleteVol(id) {
+    if (!confirm("Remove this volunteer registration?")) return;
+    if (await post(`/admin/volunteer/${id}/delete`)) { toast("Removed"); loadVolunteers(); }
+}
+
+// ================= SETTINGS =================
+async function loadSettings() {
+    const r = await fetch("/admin/api/settings");
+    if (!r.ok) return;
+    const cfg = (await r.json()).settings;
+    document.querySelectorAll(".ap-set").forEach(el => el.value = cfg[el.dataset.key] ?? "");
+}
+async function saveSettings() {
+    const data = {};
+    document.querySelectorAll(".ap-set").forEach(el => data[el.dataset.key] = el.value);
+    if (await post("/admin/settings", data)) toast("Settings saved");
+}
+
+// ================= Start =================
+show(location.hash.slice(1) || "reports");
+setInterval(() => { if (current === "reports") loadReports(); }, 20000);
+</script>
+{% endblock %}
